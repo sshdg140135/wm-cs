@@ -1,0 +1,32 @@
+[project]
+name = "wmcs-ai"
+version = "0.1.0"
+description = "wm-cs AI 平台（FastAPI + LangGraph）"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.34",
+]
+
+[dependency-groups]
+dev = [
+    "httpx>=0.28",
+    "pytest>=8.3",
+    "ruff>=0.9",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "RUF"]
+# 项目注释与 docstring 使用中文标点，全角括号属正常书写
+allowed-confusables = ["（", "）", "，", "：", "；", "。"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,29 @@
+# env
+.env
+.env.local
+
+# java
+cs-java/**/target/
+*.class
+*.log
+
+# python
+ai-python/.venv/
+ai-python/.pytest_cache/
+ai-python/.ruff_cache/
+ai-python/.eval-report.json
+__pycache__/
+*.pyc
+
+# node
+web-widget/node_modules/
+web-widget/dist/
+web-console/node_modules/
+web-console/dist/
+
+# ide / os
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db

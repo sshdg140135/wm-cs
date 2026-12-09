@@ -1,0 +1,222 @@
+# 跨境物流客服系统 — MVP 开发任务拆分与进度台账
+
+| 项目 | 内容 |
+|---|---|
+| 文档版本 | v0.1 |
+| 更新日期 | 2026-12-09 |
+| 关联文档 | [design.md](./design.md)（设计 v0.8）、[mvp-development-plan.md](./mvp-development-plan.md)（开发方案 v0.3） |
+| 任务总数 | 52 |
+
+## 当前状态
+
+| 项 | 值 |
+|---|---|
+| 当前里程碑 | **M0 基建** |
+| 当前任务 | T0.2（下一个未完成） |
+| 累计进度 | **1 / 52** |
+| 最后更新 | 2026-12-09 |
+
+---
+
+## 0. 使用协议（AI 与会话管理）
+
+### 0.1 本文件的用途
+
+本文件是 MVP 开发的**唯一进度台账**。每个任务都被设计为「**一个 AI 会话内可完成**」的粒度，目的是：
+
+1. 新会话不需要通读 design.md（1400+ 行）和开发方案（1100+ 行），只需读本文件 §0、§1 和目标任务所属的「前置阅读」清单；
+2. 每个任务的产出、验收、依赖都明确，AI 不需要猜测范围；
+3. 进度实时可见，会话被截断或上下文溢出时，下一会话可从断点继续。
+
+### 0.2 状态标记
+
+| 标记 | 含义 |
+|---|---|
+| ☐ | 未开始 |
+| 🔨 | 进行中（**必须在任务行末尾写「断点」备注：已完成什么、下一步是什么**） |
+| ✅ | 已完成（验收通过） |
+| ⏸ | 阻塞（备注阻塞原因） |
+| ➖ | 取消（备注原因与替代方案） |
+
+### 0.3 AI 会话协议
+
+**开工（每次新会话的第一步）：**
+
+1. 读本文件 §0（协议）+ §1（总览）；
+2. 按顺序找到**第一个 ☐ 或 🔨 的任务**（🔨 优先——有断点要先续做）；
+3. 读该任务所属里程碑的「前置阅读」清单（§2），**只读清单列出的文档章节**，不要通读整份文档；
+4. 若任务依赖未完成（依赖列有 ☐），改做依赖项并在日志中说明；
+5. 把任务标为 🔨，同时在「当前状态」表更新当前任务。
+
+**收工（每次会话结束前必须执行）：**
+
+1. 运行任务卡「验收」所列命令/检查；
+2. 验收通过 → 状态改 ✅；未通过 → 保持 🔨 并写断点；
+3. 在 §4 进度日志追加一行：
+   `| 日期 | 任务 ID | 结果（完成/部分/阻塞） | 改动文件（逗号分隔） | 偏差或备注 |`
+4. 更新「当前状态」表（最后更新、当前任务、累计进度 x/52）；
+5. 若发现设计问题或范围变更，记入 §5，**不要擅自改 design.md**——在 §5 提议，由人工确认后再改。
+
+### 0.4 上下文加载规则（防上下文溢出）
+
+- 每个任务只加载：本文件相关行 + §2 列出的文档章节 + 任务涉及的源码文件；
+- 文档章节按标题锚定读取（如「design.md §6.2」），**禁止整文件加载**；
+- 若一次会话内已加载超过 2 份设计文档章节，说明任务粒度太粗——停下来按 §0.5 拆分；
+- 会话中途被截断时，断点信息只写进任务行（见 §0.2），不依赖会话历史。
+
+### 0.5 任务粒度与拆分规则
+
+- 规模 S（≤2 小时）/ M（半天）可单会话完成；**L 必须拆分**为 a/b 子任务后再开工；
+- 任务内若发现隐含子任务（如「需要先做一个不在清单里的公共库」），当场在 §5 登记新任务（编号 `<原ID>.x`），拆出后单独会话完成；
+- 一个任务只产生**一类交付物**（一个接口 / 一个页面 / 一个脚本），不混合前后端。
+
+### 0.6 复制即用的会话启动提示词
+
+```text
+继续 wm-cs 项目开发。请先读 .docs/dev-tasks.md 的 §0 与 §1，找到第一个未完成任务，
+按该任务所属里程碑的「前置阅读」加载上下文（只读列出的章节），然后开始实现；
+完成后按 §0.3 收工流程更新状态与进度日志。
+```
+
+---
+
+## 1. 进度总览
+
+| 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
+|---|---|---|---|---|
+| M0 基建 | 9 | 1 | ✅☐☐☐☐☐☐☐☐ | 1–4 |
+| M1 配置与知识 | 12 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
+| M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
+| M3 用户端 | 10 | 0 | ☐☐☐☐☐☐☐☐☐☐ | 15–17 |
+| M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
+| **合计** | **52** | **1** | **2%** | |
+
+---
+
+## 2. 里程碑前置阅读清单
+
+> 每个任务开工前只加载本里程碑的清单 + 任务行自身信息。
+
+| 里程碑 | 必读章节 |
+|---|---|
+| M0 | design.md §4.4（技术选型）；mvp-development-plan.md §3（仓库结构）、§5（DDL）、§6（ES 设计）、§13（部署与 compose） |
+| M1 | mvp-development-plan.md §5、§6.2、§9.5（发布→索引链路）、§10（配置模型）；design.md §7.1–7.3（知识库） |
+| M2 | mvp-development-plan.md §7.4（内部契约）、§7.5（Mock 工具）、§8（LangGraph）、§9.1（主链路）；design.md §6.2–6.8 |
+| M3 | mvp-development-plan.md §7.1（用户端 API）、§7.3（SSE 事件）、§9.1、§9.4（切语言）、§11.1（Widget）；design.md §5.1–5.2 |
+| M4 | mvp-development-plan.md §12（测试）、§13（部署）、§15（风险）；design.md §13（NFR） |
+
+---
+
+## 3. 任务详情
+
+### M0 基建（9 项）
+
+| 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
+|---|---|---|---|---|---|
+| ✅ | T0.1 | 仓库骨架：`cs-java/`（parent pom + cs-common + cs-server 空壳）、`ai-python/`（pyproject + app 空壳）、`web-widget/`、`web-console/`、`api/`、`deploy/`、`Makefile`、代码规范配置（Spotless / ruff / ESLint） | `make lint` 通过；目录与开发方案 §3 一致 | — | S |
+| ☐ | T0.2 | CI 流水线：Java build+test、Python ruff+pytest、前端 lint、OpenAPI 文件 diff 检查 | 一次 push 后全绿 | T0.1 | S |
+| ☐ | T0.3 | `deploy/docker-compose.dev.yml`：MySQL 8 / Redis 7 / RocketMQ 5（namesrv+broker）/ ES 8.15；`make dev` 一键启动 | 4 类容器 healthy；ES `:9200` 可访问 | T0.1 | S |
+| ☐ | T0.4 | Flyway V1 全量 DDL（MVP 表 + 二期预留表）+ seed（全局配置、Bot v1、样例文章/FAQ） | `make dev` 后表齐全，seed 数据可查 | T0.3 | M |
+| ☐ | T0.5 | ES 索引脚本：`kb_chunks_v1` / `faq_variants_v1` mapping + 别名 `kb_chunks` / `faq_variants` | 索引与别名创建成功，kNN 查询可执行 | T0.3 | S |
+| ☐ | T0.6 | Java 骨架：Spring Boot 启动、`/healthz` `/readyz`、统一响应体与错误码（`CS-<域>-<三位>`）、雪花 ID / ULID 工具、OTel 接入 | 应用可启动；错误码格式校验通过 | T0.4 | M |
+| ☐ | T0.7 | Python 骨架：FastAPI、settings（环境变量）、结构化日志（trace_id）、`/healthz` | `uv run uvicorn app.main:app` 可启动 | T0.1 | S |
+| ☐ | T0.8 | 管理端鉴权：`POST /api/admin/v1/auth/login`（userCode + bcrypt）→ JWT；拦截器 + 角色校验 | 登录返回 token；无 token 访问管理接口返回 401 | T0.6 | S |
+| ☐ | T0.9 | 全局配置 API：`config_entry` CRUD + Caffeine 缓存（TTL 60s）+ 发布后失效 | 配置读写生效；缓存命中可观测 | T0.8 | M |
+
+### M1 配置与知识（12 项）
+
+| 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
+|---|---|---|---|---|---|
+| ☐ | T1.1 | Bot / bot_version：CRUD + 发布 / 回滚 + `snapshot_json` 快照 | 发布后 `current_version_id` 更新；回滚生效 | T0.9 | M |
+| ☐ | T1.2 | Prompt 模板：CRUD（code × scene × locale × version）+ 发布 | 发布后 runtime-config 可读取该版本 | T1.1 | S |
+| ☐ | T1.3 | 工具定义：CRUD + `mock.fault` 故障开关（timeout / error / empty） | 开关切换后 Mock 行为变化 | T1.1 | S |
+| ☐ | T1.4 | 文章：CRUD + 多语言版本（`kb_article_version`）+ 发布 / 回滚 + 同事务写 `outbox_event(kb.published)` | 发布接口返回成功且 outbox 有记录 | T0.9 | M |
+| ☐ | T1.5 | FAQ：CRUD + 多语言问法 / 答案 + 发布 + outbox 事件 | 发布后 outbox 有记录 | T1.4 | S |
+| ☐ | T1.6 | Outbox 轮询（500ms）→ RocketMQ 生产者；Java worker 消费 `kb.events` → 调 Python `/internal/rag/ingest` | 发布文章后 30s 内 Python 收到 ingest 请求 | T0.3, T1.4 | M |
+| ☐ | T1.7 | Python 摄取：解析器（Markdown / HTML / PDF / DOCX → 结构化文本） | 4 种格式样例解析出标题层级 | T0.7 | M |
+| ☐ | T1.8 | Python 切分器（结构感知，512–800 tokens，overlap 80）+ 阿里云 text-embedding-v4 客户端（批量 ≤10、重试） | 单测：切分边界正确；embedding 返回 1024 维（以实测为准） | T0.7 | M |
+| ☐ | T1.9 | Python `POST /internal/rag/ingest`：读 MySQL → 切分 → 向量化 → 写 ES（双索引）+ 删旧版本 + 幂等 | 发布文章后 30s 内 ES 可检索到 chunk | T1.6, T1.7, T1.8 | M |
+| ☐ | T1.10 | 管理后台前端：登录页 + 布局 + 全局配置页（单套配置表单） | 浏览器可登录并修改品牌 / 欢迎语 | T0.9 | M |
+| ☐ | T1.11 | 管理后台前端：Bot 版本页（发布 / 回滚 / diff）+ Prompt 页 + 工具页（含故障开关） | 三页 CRUD 与发布动作可用 | T1.10, T1.1–T1.3 | M |
+| ☐ | T1.12 | 管理后台前端：文章页（编辑 / 导入 / 发布 / 回滚）+ FAQ 页 + 未命中问题页 | 文章发布后列表状态正确 | T1.11, T1.4, T1.5 | M |
+
+### M2 AI 闭环（16 项）
+
+| 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
+|---|---|---|---|---|---|
+| ☐ | T2.1 | LLM 网关：OpenAI provider + 档位路由（small / medium / large）+ 重试 1 次 + 降级模型 | 单测：主模型失败自动切降级 | T0.7 | M |
+| ☐ | T2.2 | `llm_call_log` 落库（Python 直写 MySQL）+ 成本计算（MODEL_PRICE 表） | 每次调用产生一条日志含 tokens / cost | T2.1 | S |
+| ☐ | T2.3 | 翻译任务 `task=translate` + 译文缓存（Redis，sha256(text+locale)，TTL 7d） | 相同文本二次翻译命中缓存 | T2.1 | S |
+| ☐ | T2.4 | 检索服务：ES kNN top-40 + BM25 top-40 → RRF 融合 | 单测：RRF 排序正确；接口返回片段含来源 | T0.5 | M |
+| ☐ | T2.5 | 阿里云 qwen3.7-text-rerank 客户端：top-20 重排取 top-6；超时降级为 RRF 顺序 | 重排后结果顺序变化可验证；超时走降级 | T2.4 | S |
+| ☐ | T2.6 | FAQ 匹配接口 `POST /internal/rag/faq-match`：top-1 ≥ 0.86 直答；[0.72, 0.86) 返回引导项 | 三类阈值行为单测通过 | T2.4 | S |
+| ☐ | T2.7 | LangGraph 骨架：`BotState`、`build_graph`、全部节点空实现、`POST /internal/ai/respond` SSE 输出（delta / done） | 端到端返回固定回复的流式响应 | T0.7 | M |
+| ☐ | T2.8 | 节点 `ingest`：语言识别（规则 + 小模型）+ PII 标记（运单号正则） | 单测：en / ar 输入识别正确 | T2.7 | S |
+| ☐ | T2.9 | 节点 `guard_input`：提示注入 / 辱骂规则 + 小模型分类；命中走安全话术 | 注入样例被拦截 | T2.8 | S |
+| ☐ | T2.10 | 节点 `understand`：结构化输出（intent / entities / sentiment），解析失败重试 1 次降级为 `other` | 单测：schema 校验与降级路径 | T2.8 | M |
+| ☐ | T2.11 | 节点 `router` + `faq_fast`：规则路由 + FAQ 直答（不经过生成模型） | FAQ 命中路径不产生生成调用 | T2.6, T2.10 | S |
+| ☐ | T2.12 | 节点 `rag_answer`：检索 → 组装 prompt → 流式生成 → Groundedness 自检 | 带引用回答跑通；低分走 `no_answer` | T2.5, T2.11 | M |
+| ☐ | T2.13 | Java 工具运行时 `POST /internal/tools/{code}:invoke` + 3 个 Mock 工具（查件 / 时效 / 异常）+ 故障注入；Python `tool_subgraph` 节点 | 三个 Mock 运单号场景返回正确；故障开关触发降级 | T1.3, T2.10 | M |
+| ☐ | T2.14 | 节点 `smalltalk` / `no_answer` / `handoff`（短路）/ `postprocess`（语言校验 + 翻译）/ `guard_output` | 各分支单测通过；输出语种与 `reply_locale` 一致 | T2.3, T2.12 | M |
+| ☐ | T2.15 | `GET /internal/bots/versions/{id}/runtime-config`（Java）+ Python 侧缓存（TTL 5min） | 配置变更 5min 内生效 | T1.2 | S |
+| ☐ | T2.16 | 黄金集 20 条（en_US / ar_SA 各 10）+ 评测脚本 `pytest tests/eval` | 脚本可跑出通过率报告 | T2.14 | S |
+
+### M3 用户端（10 项）
+
+| 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
+|---|---|---|---|---|---|
+| ☐ | T3.1 | 会话服务：session token 签发（Redis 7d）、创建会话、用户消息落库、`clientMsgId` 幂等 | 重复消息不重复落库 | T0.6 | M |
+| ☐ | T3.2 | SSE 转发链路：Java 调 Python `/internal/ai/respond`、事件透传、机器人消息落库（含 citations / locale）、更新 `state_json` | 端到端：发消息 → 收到流式回复 → 库中有记录 | T2.7, T3.1 | M |
+| ☐ | T3.3 | `PUT /reply-locale` 接口 + 自动语言跟随（未手动切换时识别结果写回） | 切语言后新回复语种改变，历史消息不变 | T3.2 | S |
+| ☐ | T3.4 | 历史消息分页 + `afterSeq` 补齐接口 | 断线重连不丢消息 | T3.1 | S |
+| ☐ | T3.5 | Widget 骨架：Shadow DOM、Launcher / Panel、主题变量、欢迎语与快捷问题渲染 | 嵌入 demo 页显示正常 | T0.1 | M |
+| ☐ | T3.6 | Widget 流式渲染：`message.delta` 打字机、`tool.step` 步骤态、`citation` 来源、查件富卡片 | 查件场景显示卡片 | T3.2, T3.5 | M |
+| ☐ | T3.7 | Widget 语言选择器（en_US / ar_SA）+ RTL 样式（dir / logical properties / Arabic 字体） | 切到 ar 后布局镜像正确 | T3.3, T3.5 | M |
+| ☐ | T3.8 | Widget 断线重连 + 轮询降级（SSE 连续失败 3 次） | 断网 30s 恢复后消息补齐 | T3.4, T3.6 | M |
+| ☐ | T3.9 | Demo 宿主页（静态 HTML 引 widget.js） | 本地可演示完整会话 | T3.5 | S |
+| ☐ | T3.10 | E2E（Playwright）：查件成功 / FAQ 直答 / 切语言生效 3 条路径 | CI 中 E2E 通过 | T3.9 | M |
+
+### M4 上线（5 项）
+
+| 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
+|---|---|---|---|---|---|
+| ☐ | T4.1 | 内容准备：en_US / ar_SA 文章各 ≥6 篇、FAQ ≥15 条、欢迎语、隐私话术 | 覆盖查件 / 清关 / 时效 / 改派 / 禁运品 5 类 | T1.12 | M |
+| ☐ | T4.2 | 故障演练脚本：LLM 断 / ES 断 / 工具超时 三场景 + 降级验证记录 | 三场景均按 design.md §13.3 降级 | T3.2, T2.13 | S |
+| ☐ | T4.3 | 压测：500 并发机器人会话（k6 或 locust） | P95 首 token ≤ 1.5s（staging） | T3.8 | M |
+| ☐ | T4.4 | staging K8s 部署：cs-server / ai-api / ai-worker + 探针 + Secret + 域名 | staging 域名可访问 | T3.10 | M |
+| ☐ | T4.5 | 上线 checklist + 72h 稳定性观察记录 | checklist 全部勾选 | T4.4 | S |
+
+---
+
+## 4. 进度日志（append-only，每次收工追加一行）
+
+| 日期 | 任务 ID | 结果 | 改动文件 | 偏差或备注 |
+|---|---|---|---|---|
+| 2026-12-09 | — | 台账建立 | .docs/dev-tasks.md | 初始版本，52 项任务 |
+| 2026-12-09 | T0.1 | 完成 | Makefile, README.md, .gitignore, .gitattributes, .env.local, cs-java/pom.xml, cs-java/cs-common/pom.xml, cs-java/cs-server/pom.xml, cs-java/cs-server/src/main/java/com/wmcs/server/CsServerApplication.java, cs-java/cs-common/src/main/java/com/wmcs/common/ApiResponse.java, cs-java/cs-server/src/main/resources/application.yml, ai-python/pyproject.toml, ai-python/app/{__init__,main,worker}.py, ai-python/tests/test_health.py, web-console/{package.json,eslint.config.js}, web-widget/{package.json,eslint.config.js}, api/README.md, deploy/README.md | `make lint` 与 `make test` 通过（Java 编译 + Spotless；ruff；ESLint；pytest 1 passed）。已安装 GNU Make（winget ezwinports.make）；JDK 21 用 D:\jdk-21.0.7（系统默认 java 为 1.8，经 .env.local 注入，Makefile export）。前端骨架暂用纯 ESLint；Vite/TS/React 依赖在 T1.10/T3.5 建工程时引入。 |
+
+> 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
+> 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
+
+---
+
+## 5. 偏差与设计变更记录
+
+| 日期 | 类型 | 描述 | 状态 |
+|---|---|---|---|
+| — | — | — | — |
+
+> 类型：设计问题 / 范围变更 / 新增任务 / 风险。
+> 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。
+
+---
+
+## 6. 常见断点恢复指南
+
+| 场景 | 恢复方法 |
+|---|---|
+| 会话被截断（上下文溢出） | 读任务行 🔨 的断点备注 → 只读该任务涉及的文件 → 继续 |
+| 任务验收失败 | 保持 🔨，在备注写失败原因 → 下一会话优先修复，不新开任务 |
+| 发现任务设计有误 | 在 §5 登记 → 修改任务行（拆 a/b 或细化验收）→ 继续，不擅自扩大范围 |
+| 依赖任务被取消 | 检查下游所有引用该 ID 的任务，改依赖或一并取消，在 §5 记录 |
+| 需要换人 / 换 AI 会话接力 | 让对方先读 §0 + §1 + 当前 🔨 任务行，即可无缝继续 |

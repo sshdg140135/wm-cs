@@ -1,0 +1,15 @@
+{
+  "name": "web-widget",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "wm-cs 用户端聊天组件（TS + Web Components + Vite）。组件在 M3-T3.5 起实现。",
+  "scripts": {
+    "lint": "eslint ."
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.16.0",
+    "eslint": "^9.16.0",
+    "globals": "^15.13.0"
+  }
+}
