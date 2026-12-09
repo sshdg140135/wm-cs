@@ -1,0 +1,15 @@
+name: Smoke
+
+# 临时诊断工作流：验证 Actions 在本仓库可正常运行（诊断后删除）
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "actions-ok on $(uname -a)"
