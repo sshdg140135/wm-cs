@@ -11,6 +11,7 @@
 - 提交前先 `git add` 相关文件并检查 `git status`，确认无误后提交；提交信息用中文概括本轮改动（类型前缀可用 feat/fix/chore/docs 等），并带上约定的 Co-Authored-By 行。
 - 提交信息注明任务 ID（如 `feat(T0.2): CI 流水线`），只提交本轮相关文件，不提交未验收的改动。
 - 若目录尚未初始化为 git 仓库，先 `git init`（默认分支 main）。
+- 仓库不启用 PR 强制，允许直推 `main`；每轮验收以「push 后 GitHub Actions CI 全绿」为准，不以 PR 合并为流程依赖。
 
 ## 开发流程
 

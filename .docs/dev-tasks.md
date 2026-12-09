@@ -208,7 +208,7 @@
 |---|---|---|---|
 | 2026-12-09 | 风险 | 本机 `~/.npmrc` 默认 registry 指向公司私服 `npm.imile-inc.com`，此前生成的前端 lockfile 含 87 处内网 `resolved` URL（公开仓库会泄露内网域名且 GitHub CI 无法安装）。已用 `registry.npmjs.org` 重新生成；两个前端工程各加 `.npmrc` 指向公网 registry 防止复发 | 已解决 |
 | 2026-12-09 | 备注 | `astral-sh/setup-uv` 无滚动大版本标签，需钉精确版本（当前 v10.4.2 含 SHA）；`actions/*` 的 `@vN` 滚动标签正常 | 已解决，后续写 workflow 注意 |
-| 2026-12-09 | 待人工 | GitHub 仓库 main 分支保护规则需在网页端配置（要求 PR + CI 通过方可合并）。路径：Settings → Branches → Add branch ruleset / protection rule，勾选 Require status checks → 选择 CI 的 4 个 job | 待用户操作 |
+| 2026-12-09 | 决策 | 分支保护：用户已在网页端配置规则，但确认**不启用 PR 强制**，保留直推 main 的工作流；验收 gate 为「每次 push 后 CI 全绿」（已验证：直推测试提交 a32c860 被接受且 CI 绿）。保护规则对管理员直推不设防属预期行为 | 已确认 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。
