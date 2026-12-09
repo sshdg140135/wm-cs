@@ -12,8 +12,8 @@
 | 项 | 值 |
 |---|---|
 | 当前里程碑 | **M0 基建** |
-| 当前任务 | T0.2（下一个未完成） |
-| 累计进度 | **1 / 52** |
+| 当前任务 | T0.3（下一个未完成） |
+| 累计进度 | **2 / 52** |
 | 最后更新 | 2026-12-09 |
 
 ---
@@ -85,12 +85,12 @@
 
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
-| M0 基建 | 9 | 1 | ✅☐☐☐☐☐☐☐☐ | 1–4 |
+| M0 基建 | 9 | 2 | ✅✅☐☐☐☐☐☐☐ | 1–4 |
 | M1 配置与知识 | 12 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
 | M3 用户端 | 10 | 0 | ☐☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **1** | **2%** | |
+| **合计** | **52** | **2** | **4%** | |
 
 ---
 
@@ -115,7 +115,7 @@
 | 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
 | ✅ | T0.1 | 仓库骨架：`cs-java/`（parent pom + cs-common + cs-server 空壳）、`ai-python/`（pyproject + app 空壳）、`web-widget/`、`web-console/`、`api/`、`deploy/`、`Makefile`、代码规范配置（Spotless / ruff / ESLint） | `make lint` 通过；目录与开发方案 §3 一致 | — | S |
-| 🔨 | T0.2 | CI 流水线：Java build+test、Python ruff+pytest、前端 lint、OpenAPI 文件 diff 检查 | 一次 push 后全绿 | T0.1 | S |
+| ✅ | T0.2 | CI 流水线：Java build+test、Python ruff+pytest、前端 lint、OpenAPI 文件 diff 检查 | 一次 push 后全绿 | T0.1 | S |
 | ☐ | T0.3 | `deploy/docker-compose.dev.yml`：MySQL 8 / Redis 7 / RocketMQ 5（namesrv+broker）/ ES 8.15；`make dev` 一键启动 | 4 类容器 healthy；ES `:9200` 可访问 | T0.1 | S |
 | ☐ | T0.4 | Flyway V1 全量 DDL（MVP 表 + 二期预留表）+ seed（全局配置、Bot v1、样例文章/FAQ） | `make dev` 后表齐全，seed 数据可查 | T0.3 | M |
 | ☐ | T0.5 | ES 索引脚本：`kb_chunks_v1` / `faq_variants_v1` mapping + 别名 `kb_chunks` / `faq_variants` | 索引与别名创建成功，kNN 查询可执行 | T0.3 | S |
@@ -195,6 +195,7 @@
 |---|---|---|---|---|
 | 2026-12-09 | — | 台账建立 | .docs/dev-tasks.md | 初始版本，52 项任务 |
 | 2026-12-09 | T0.1 | 完成 | Makefile, README.md, .gitignore, .gitattributes, .env.local, cs-java/pom.xml, cs-java/cs-common/pom.xml, cs-java/cs-server/pom.xml, cs-java/cs-server/src/main/java/com/wmcs/server/CsServerApplication.java, cs-java/cs-common/src/main/java/com/wmcs/common/ApiResponse.java, cs-java/cs-server/src/main/resources/application.yml, ai-python/pyproject.toml, ai-python/app/{__init__,main,worker}.py, ai-python/tests/test_health.py, web-console/{package.json,eslint.config.js}, web-widget/{package.json,eslint.config.js}, api/README.md, deploy/README.md | `make lint` 与 `make test` 通过（Java 编译 + Spotless；ruff；ESLint；pytest 1 passed）。已安装 GNU Make（winget ezwinports.make）；JDK 21 用 D:\jdk-21.0.7（系统默认 java 为 1.8，经 .env.local 注入，Makefile export）。前端骨架暂用纯 ESLint；Vite/TS/React 依赖在 T1.10/T3.5 建工程时引入。 |
+| 2026-12-09 | T0.2 | 完成 | .github/workflows/ci.yml, README.md（CI 徽章）, web-console/package-lock.json, web-widget/package-lock.json, web-console/.npmrc, web-widget/.npmrc | 首次推送后 CI 失败，诊断出两处：setup-uv@v10 不存在（该仓库无滚动大版本标签，钉 SHA v10.4.2）；lockfile 由公司私服生成（npm.imile-inc.com×87，GitHub 不可达且公开仓库泄露内网域名，用公网 registry 重建并加 .npmrc 防复发）。修复后 run 48278713548 全绿（Java/OpenAPI 首次即过）。分支保护待人工配置（见 §5）。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -205,7 +206,9 @@
 
 | 日期 | 类型 | 描述 | 状态 |
 |---|---|---|---|
-| — | — | — | — |
+| 2026-12-09 | 风险 | 本机 `~/.npmrc` 默认 registry 指向公司私服 `npm.imile-inc.com`，此前生成的前端 lockfile 含 87 处内网 `resolved` URL（公开仓库会泄露内网域名且 GitHub CI 无法安装）。已用 `registry.npmjs.org` 重新生成；两个前端工程各加 `.npmrc` 指向公网 registry 防止复发 | 已解决 |
+| 2026-12-09 | 备注 | `astral-sh/setup-uv` 无滚动大版本标签，需钉精确版本（当前 v10.4.2 含 SHA）；`actions/*` 的 `@vN` 滚动标签正常 | 已解决，后续写 workflow 注意 |
+| 2026-12-09 | 待人工 | GitHub 仓库 main 分支保护规则需在网页端配置（要求 PR + CI 通过方可合并）。路径：Settings → Branches → Add branch ruleset / protection rule，勾选 Require status checks → 选择 CI 的 4 个 job | 待用户操作 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

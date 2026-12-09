@@ -1,5 +1,7 @@
 # 跨境物流客服系统（wm-cs）
 
+[![CI](https://github.com/sshdg140135/wm-cs/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sshdg140135/wm-cs/actions/workflows/ci.yml)
+
 单实例机器人 MVP：Java 业务中台 + Python AI 平台 + 用户端 Widget + 管理后台。
 
 - 产品设计：[.docs/design.md](.docs/design.md)（v0.8）
