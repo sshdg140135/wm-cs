@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  java:
+    name: Java (compile + spotless + test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: cs-java
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B -ntp spotless:check test
+
+  python:
+    name: Python (ruff + pytest)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: ai-python
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run pytest -q
+
+  web:
+    name: Web (${{ matrix.project }} eslint)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [web-console, web-widget]
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: ${{ matrix.project }}/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run lint
+
+  openapi:
+    name: OpenAPI (spec lint + breaking change)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '20'
+      # api/*.yaml 是契约单一事实来源；占位文件（无 openapi 字段）跳过 lint
+      - name: Spec lint
+        run: |
+          shopt -s nullglob
+          files=(api/*.yaml)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "no spec files yet"
+            exit 0
+          fi
+          for f in "${files[@]}"; do
+            if ! grep -q '^openapi:' "$f"; then
+              echo "skip placeholder: $f"
+              continue
+            fi
+            echo "lint: $f"
+            npx --yes @redocly/cli@latest lint "$f" --skip-rule=no-server-example.com
+          done
+      # 已发布的契约在 PR 上做破坏性变更检测（占位文件跳过）
+      - name: Breaking change check (PR only)
+        if: github.event_name == 'pull_request'
+        run: |
+          shopt -s nullglob
+          changed=$(git diff --name-only "origin/${GITHUB_BASE_REF}...HEAD" -- 'api/*.yaml' || true)
+          if [ -z "$changed" ]; then
+            echo "no spec changes"
+            exit 0
+          fi
+          for f in $changed; do
+            if ! git show "origin/${GITHUB_BASE_REF}:$f" 2>/dev/null | grep -q '^openapi:'; then
+              echo "skip: $f is new or placeholder"
+              continue
+            fi
+            git show "origin/${GITHUB_BASE_REF}:$f" > /tmp/base.yaml
+            echo "breaking check: $f"
+            npx --yes oasdiff@latest breaking /tmp/base.yaml "$f"
+          done

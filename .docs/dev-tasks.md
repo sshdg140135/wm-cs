@@ -115,7 +115,7 @@
 | 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
 | ✅ | T0.1 | 仓库骨架：`cs-java/`（parent pom + cs-common + cs-server 空壳）、`ai-python/`（pyproject + app 空壳）、`web-widget/`、`web-console/`、`api/`、`deploy/`、`Makefile`、代码规范配置（Spotless / ruff / ESLint） | `make lint` 通过；目录与开发方案 §3 一致 | — | S |
-| ☐ | T0.2 | CI 流水线：Java build+test、Python ruff+pytest、前端 lint、OpenAPI 文件 diff 检查 | 一次 push 后全绿 | T0.1 | S |
+| 🔨 | T0.2 | CI 流水线：Java build+test、Python ruff+pytest、前端 lint、OpenAPI 文件 diff 检查 | 一次 push 后全绿 | T0.1 | S |
 | ☐ | T0.3 | `deploy/docker-compose.dev.yml`：MySQL 8 / Redis 7 / RocketMQ 5（namesrv+broker）/ ES 8.15；`make dev` 一键启动 | 4 类容器 healthy；ES `:9200` 可访问 | T0.1 | S |
 | ☐ | T0.4 | Flyway V1 全量 DDL（MVP 表 + 二期预留表）+ seed（全局配置、Bot v1、样例文章/FAQ） | `make dev` 后表齐全，seed 数据可查 | T0.3 | M |
 | ☐ | T0.5 | ES 索引脚本：`kb_chunks_v1` / `faq_variants_v1` mapping + 别名 `kb_chunks` / `faq_variants` | 索引与别名创建成功，kNN 查询可执行 | T0.3 | S |
