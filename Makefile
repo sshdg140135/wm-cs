@@ -1,4 +1,4 @@
-.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs build
+.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs db-migrate db-seed build
 
 # 可选：项目级环境覆盖（如 JAVA_HOME 指向 JDK 21），不纳入版本库
 -include .env.local
@@ -36,7 +36,16 @@ test:
 
 dev:
 	$(COMPOSE_DEV) up -d --wait
+	$(MAKE) db-migrate
+	$(MAKE) db-seed
 	@echo "依赖环境就绪：MySQL :3306  Redis :6379  RocketMQ :9876/:10911  ES :9200"
+
+db-migrate:
+	cd cs-java && mvn -q -B -pl cs-server -am install -DskipTests
+	cd cs-java/cs-server && mvn -q -B flyway:migrate
+
+db-seed:
+	docker exec -i wmcs-mysql mysql -uroot -proot wmcs < deploy/seed/seed.sql
 
 dev-down:
 	$(COMPOSE_DEV) down

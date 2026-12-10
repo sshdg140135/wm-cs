@@ -12,8 +12,8 @@
 | 项 | 值 |
 |---|---|
 | 当前里程碑 | **M0 基建** |
-| 当前任务 | T0.4（下一个未完成） |
-| 累计进度 | **3 / 52** |
+| 当前任务 | T0.5（下一个未完成） |
+| 累计进度 | **4 / 52** |
 | 最后更新 | 2026-12-10 |
 
 ---
@@ -85,12 +85,12 @@
 
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
-| M0 基建 | 9 | 3 | ✅✅✅☐☐☐☐☐☐ | 1–4 |
+| M0 基建 | 9 | 4 | ✅✅✅✅☐☐☐☐☐ | 1–4 |
 | M1 配置与知识 | 12 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
 | M3 用户端 | 10 | 0 | ☐☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **3** | **6%** | |
+| **合计** | **52** | **4** | **8%** | |
 
 ---
 
@@ -117,7 +117,7 @@
 | ✅ | T0.1 | 仓库骨架：`cs-java/`（parent pom + cs-common + cs-server 空壳）、`ai-python/`（pyproject + app 空壳）、`web-widget/`、`web-console/`、`api/`、`deploy/`、`Makefile`、代码规范配置（Spotless / ruff / ESLint） | `make lint` 通过；目录与开发方案 §3 一致 | — | S |
 | ✅ | T0.2 | CI 流水线：Java build+test、Python ruff+pytest、前端 lint、OpenAPI 文件 diff 检查 | 一次 push 后全绿 | T0.1 | S |
 | ✅ | T0.3 | `deploy/docker-compose.dev.yml`：MySQL 8 / Redis 7 / RocketMQ 5（namesrv+broker）/ ES 8.15；`make dev` 一键启动 | 4 类容器 healthy；ES `:9200` 可访问 | T0.1 | S |
-| ☐ | T0.4 | Flyway V1 全量 DDL（MVP 表 + 二期预留表）+ seed（全局配置、Bot v1、样例文章/FAQ） | `make dev` 后表齐全，seed 数据可查 | T0.3 | M |
+| ✅ | T0.4 | Flyway V1 全量 DDL（MVP 表 + 二期预留表）+ seed（全局配置、Bot v1、样例文章/FAQ） | `make dev` 后表齐全，seed 数据可查 | T0.3 | M |
 | ☐ | T0.5 | ES 索引脚本：`kb_chunks_v1` / `faq_variants_v1` mapping + 别名 `kb_chunks` / `faq_variants` | 索引与别名创建成功，kNN 查询可执行 | T0.3 | S |
 | ☐ | T0.6 | Java 骨架：Spring Boot 启动、`/healthz` `/readyz`、统一响应体与错误码（`CS-<域>-<三位>`）、雪花 ID / ULID 工具、OTel 接入 | 应用可启动；错误码格式校验通过 | T0.4 | M |
 | ☐ | T0.7 | Python 骨架：FastAPI、settings（环境变量）、结构化日志（trace_id）、`/healthz` | `uv run uvicorn app.main:app` 可启动 | T0.1 | S |
@@ -197,6 +197,7 @@
 | 2026-12-09 | T0.1 | 完成 | Makefile, README.md, .gitignore, .gitattributes, .env.local, cs-java/pom.xml, cs-java/cs-common/pom.xml, cs-java/cs-server/pom.xml, cs-java/cs-server/src/main/java/com/wmcs/server/CsServerApplication.java, cs-java/cs-common/src/main/java/com/wmcs/common/ApiResponse.java, cs-java/cs-server/src/main/resources/application.yml, ai-python/pyproject.toml, ai-python/app/{__init__,main,worker}.py, ai-python/tests/test_health.py, web-console/{package.json,eslint.config.js}, web-widget/{package.json,eslint.config.js}, api/README.md, deploy/README.md | `make lint` 与 `make test` 通过（Java 编译 + Spotless；ruff；ESLint；pytest 1 passed）。已安装 GNU Make（winget ezwinports.make）；JDK 21 用 D:\jdk-21.0.7（系统默认 java 为 1.8，经 .env.local 注入，Makefile export）。前端骨架暂用纯 ESLint；Vite/TS/React 依赖在 T1.10/T3.5 建工程时引入。 |
 | 2026-12-09 | T0.2 | 完成 | .github/workflows/ci.yml, README.md（CI 徽章）, web-console/package-lock.json, web-widget/package-lock.json, web-console/.npmrc, web-widget/.npmrc | 首次推送后 CI 失败，诊断出两处：setup-uv@v10 不存在（该仓库无滚动大版本标签，钉 SHA v10.4.2）；lockfile 由公司私服生成（npm.imile-inc.com×87，GitHub 不可达且公开仓库泄露内网域名，用公网 registry 重建并加 .npmrc 防复发）。修复后 run 48278713548 全绿（Java/OpenAPI 首次即过）。分支保护待人工配置（见 §5）。 |
 | 2026-12-10 | T0.3 | 完成 | deploy/docker-compose.dev.yml, deploy/rocketmq/broker.conf, Makefile（dev/dev-down/dev-logs）, .gitignore（deploy/data/） | 5 容器（mysql 8.4.13 / redis 7 / RocketMQ 5.3 namesrv+broker / ES 8.15.3）全部 healthy，ES :9200 返回 8.15.3，make dev 幂等复跑通过。环境前置：WSL 功能经 DISM 启用+重启（wsl 3.0.5.0），winget 安装 Docker Desktop 29.10.1 + Compose v5.8.1。踩坑：broker 镜像以 uid=3000 运行，Windows 上 named volume 属主是 root 导致 broker 无法写 store/logs 启动即崩——改用宿主机 bind mount（deploy/data/，已 gitignore）；broker 健康检查用 TCP 探 10911（mqadmin 不在 PATH）。 |
+| 2026-12-10 | T0.4 | 完成 | cs-java/cs-server/src/main/resources/db/migration/V1__init.sql, deploy/seed/seed.sql, cs-java/pom.xml（flyway/mysql 版本属性）, cs-java/cs-server/pom.xml（flyway-maven-plugin）, Makefile（db-migrate/db-seed，make dev 串联） | 28 张表（含 flyway_schema_history）全部建成；seed：6 条全局配置、bot_main v1（published）、3 条 prompt、3 个工具定义、handoff 规则集、3 篇文章（en×2/ar×1）+3 个版本、3 条 FAQ（6 问法 5 答案）、admin 账号（bcrypt 已验证 admin123）。V1 只含 DDL，seed 放 deploy/seed/（不进 Flyway，避免 staging/prod 灌演示数据）；seed 全部 INSERT IGNORE 幂等。注：因父 POM 未发布到仓库，db-migrate 先执行 `mvn -pl cs-server -am install -DskipTests` 再 flyway:migrate。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
