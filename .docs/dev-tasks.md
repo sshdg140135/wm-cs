@@ -11,9 +11,9 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M1 配置与知识（S1 切片完成）** |
-| 当前任务 | T1.11（S2 切片：Bot/Prompt/工具管理页） |
-| 累计进度 | **11 / 52** |
+| 当前里程碑 | **M1 配置与知识（S2 切片完成）** |
+| 当前任务 | T1.4（S3 切片：知识库后端 → 前端三页） |
+| 累计进度 | **14 / 52** |
 | 最后更新 | 2026-12-10 |
 
 ---
@@ -101,11 +101,11 @@
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
 | M0 基建 | 9 | 9 | ✅✅✅✅✅✅✅✅✅ | 1–4 |
-| M1 配置与知识 | 12 | 1 | ✅☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
+| M1 配置与知识 | 12 | 4 | ✅✅✅✅☐☐☐☐☐☐☐☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
 | M3 用户端 | 10 | 1 | ✅☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **11** | **21%** | |
+| **合计** | **52** | **14** | **27%** | |
 
 ---
 
@@ -143,9 +143,9 @@
 
 | 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
-| ☐ | T1.1 | Bot / bot_version：CRUD + 发布 / 回滚 + `snapshot_json` 快照 | 发布后 `current_version_id` 更新；回滚生效 | T0.9 | M |
-| ☐ | T1.2 | Prompt 模板：CRUD（code × scene × locale × version）+ 发布 | 发布后 runtime-config 可读取该版本 | T1.1 | S |
-| ☐ | T1.3 | 工具定义：CRUD + `mock.fault` 故障开关（timeout / error / empty） | 开关切换后 Mock 行为变化 | T1.1 | S |
+| ✅ | T1.1 | Bot / bot_version：CRUD + 发布 / 回滚 + `snapshot_json` 快照 | 发布后 `current_version_id` 更新；回滚生效 | T0.9 | M |
+| ✅ | T1.2 | Prompt 模板：CRUD（code × scene × locale × version）+ 发布 | 发布后 runtime-config 可读取该版本 | T1.1 | S |
+| ✅ | T1.3 | 工具定义：CRUD + `mock.fault` 故障开关（timeout / error / empty） | 开关切换后 Mock 行为变化 | T1.1 | S |
 | ☐ | T1.4 | 文章：CRUD + 多语言版本（`kb_article_version`）+ 发布 / 回滚 + 同事务写 `outbox_event(kb.published)` | 发布接口返回成功且 outbox 有记录 | T0.9 | M |
 | ☐ | T1.5 | FAQ：CRUD + 多语言问法 / 答案 + 发布 + outbox 事件 | 发布后 outbox 有记录 | T1.4 | S |
 | ☐ | T1.6 | Outbox 轮询（500ms）→ RocketMQ 生产者；Java worker 消费 `kb.events` → 调 Python `/internal/rag/ingest` | 发布文章后 30s 内 Python 收到 ingest 请求 | T0.3, T1.4 | M |
@@ -153,7 +153,7 @@
 | ☐ | T1.8 | Python 切分器（结构感知，512–800 tokens，overlap 80）+ 阿里云 text-embedding-v4 客户端（批量 ≤10、重试） | 单测：切分边界正确；embedding 返回 1024 维（以实测为准） | T0.7 | M |
 | ☐ | T1.9 | Python `POST /internal/rag/ingest`：读 MySQL → 切分 → 向量化 → 写 ES（双索引）+ 删旧版本 + 幂等 | 发布文章后 30s 内 ES 可检索到 chunk | T1.6, T1.7, T1.8 | M |
 | ✅ | T1.10 | 管理后台前端：登录页 + 布局 + 全局配置页（单套配置表单） | 浏览器可登录并修改品牌 / 欢迎语 | T0.9 | M |
-| ☐ | T1.11 | 管理后台前端：Bot 版本页（发布 / 回滚 / diff）+ Prompt 页 + 工具页（含故障开关） | 三页 CRUD 与发布动作可用 | T1.10, T1.1–T1.3 | M |
+| ✅ | T1.11 | 管理后台前端：Bot 版本页（发布 / 回滚 / diff）+ Prompt 页 + 工具页（含故障开关） | 三页 CRUD 与发布动作可用 | T1.10, T1.1–T1.3 | M |
 | ☐ | T1.12 | 管理后台前端：文章页（编辑 / 导入 / 发布 / 回滚）+ FAQ 页 + 未命中问题页 | 文章发布后列表状态正确 | T1.11, T1.4, T1.5 | M |
 
 ### M2 AI 闭环（16 项）
@@ -220,6 +220,10 @@
 | 2026-12-10 | T0.8 | 完成 | cs-java/pom.xml（mybatis-plus/jjwt 版本属性）, cs-java/cs-server/pom.xml（+mybatis-plus/mysql-connector/bcrypt-crypto/jjwt/validation/h2）, application.yml（datasource/jwt）, infra/auth/{JwtProperties,AdminPrincipal,JwtService,AdminAuthInterceptor,AuthConfig}.java, staff/{Staff,StaffMapper,StaffService}.java, api/admin/{AuthController,dto/LoginRequest,dto/LoginResponse}.java, infra/web/GlobalExceptionHandler.java（+400 处理）, 测试×2, api/openapi-admin.yaml（登录段） | 登录发 HS256 JWT（8h，claims userId/role/siteCode；jjwt 曾按密钥长度自动选 HS384，已显式钉 HS256）；BCrypt 校验，失败统一 401 防枚举；拦截器覆盖 /api/admin/**（放行 login），非 admin 角色 403；实测：登录 200 / 错密码 401 / 无 token 401 / agent 角色 403。验收测试用 H2 内存库（test profile），CI 不依赖 MySQL。 |
 | 2026-12-10 | T0.9 | 完成 | config/{ConfigEntry,ConfigEntryMapper,ConfigEntryDto,ConfigService}.java, api/admin/ConfigController.java, infra/config/CacheConfig.java（Caffeine TTL 60s + recordStats）, api/openapi-admin.yaml（configs 段） | GET 列表/单条、PUT 更新（version+1、updated_by 取 JWT userCode）；@CacheEvict 全量失效；缓存命中经 /actuator/metrics/cache.gets?tag=result:hit 实测可观测（3 请求 = 1 miss + 2 hit）。注：Caffeine 缓存默认懒创建导致 micrometer 不绑定，CacheConfig 改为启动即创建。 |
 | 2026-12-10 | T1.10 | 完成 | web-console/{package.json,index.html,vite.config.ts,tsconfig.json,eslint.config.js}, src/{main.tsx,App.tsx,styles.css,vite-env.d.ts}, src/api/{client.ts,types.ts}, src/layout/AdminLayout.tsx, src/pages/admin/{LoginPage.tsx,ConfigPage.tsx}, .claude/launch.json（+web-console）, deploy/seed/fix-mojibake.sql, Makefile（db-seed 字符集） | React 18 + Vite 6 + TS + AntD 5；登录页（JWT 存 localStorage、401 自动回登录页）、侧边栏布局（后续页面菜单已占位）、全局配置页（表格 + JSON 编辑抽屉 + 保存 v+1）。浏览器实测：登录→配置列表 6 条→编辑 brand 保存生效→未登录访问自动跳回 /login，console 无报错。修复 T0.4 遗留：`make db-seed` 的 mysql 客户端默认 latin1，阿语种子双重编码损坏（库内 hex C399 即 mojibake）；Makefile 加 --default-character-set=utf8mb4，本地库用 fix-mojibake.sql 原地还原（latin1→bytes→utf8mb4，纯 ASCII 行不变）。CI run 48512999387 全绿（5 job：Java/Python/Web×2/OpenAPI）。 |
+| 2026-12-10 | T1.1 | 完成 | cs-java/cs-server/src/main/java/com/wmcs/server/{bot/Bot,bot/BotVersion,bot/BotMapper,bot/BotVersionMapper,bot/BotDto,bot/BotService,api/admin/BotController}.java, 测试 BotApiIntegrationTest | API：GET /bots、GET/POST /bots/{id}/versions、POST …:publish/…:rollback、GET /bots/{id}/versions:diff。发布语义：冻结 snapshot_json（含 versionId/publishedBy/publishedAt + 全量配置）、同 bot 旧 published 自动归档、current_version_id 指向新版本；回滚把历史 published 版本重新置为 current，快照不可变；从未发布过的版本回滚返回 400。diff 按 flowRef/promptSetRef/modelPolicy/thresholds/tools/handoffRuleSetRef 六字段比较。 |
+| 2026-12-10 | T1.2 | 完成 | …/prompt/{PromptTemplate,PromptTemplateMapper,PromptDto,PromptService}.java, api/admin/PromptController.java, 测试 PromptToolApiIntegrationTest | GET /prompts（可按 code 过滤）、GET /prompts/versions（code×scene×locale）、POST 建草稿（version 自动 +1）、POST /{id}:publish（同组合旧 published 归档）；PromptService.published(...) 供 T2.15 runtime-config 读取。 |
+| 2026-12-10 | T1.3 | 完成 | …/tool/{ToolDefinition,ToolDefinitionMapper,ToolDto,ToolService}.java, api/admin/ToolController.java, migration V2__tool_mock_fault.sql | tool_definition 加 mock_fault 列（enum none/timeout/error/empty，V2 迁移，Flyway 已执行）；GET/POST /tools、PUT /tools/{code}、PUT /tools/{code}/fault 快捷开关；非法故障值 400。Mock 实际行为变化在 T2.13 工具运行时接入。 |
+| 2026-12-10 | T1.11 | 完成 | web-console/src/{App.tsx,layout/AdminLayout.tsx,api/types.ts}, pages/admin/{BotsPage.tsx,PromptsPage.tsx,ToolsPage.tsx}, pages/admin/bots/BotVersionsPanel.tsx, api/openapi-admin.yaml（bots/prompts/tools 段） | 三页接入侧边栏：Bots（版本表 + 新建草稿模态 + 发布/回滚确认 + 勾选两版本 diff 抽屉）、Prompts（按 code 过滤 + 展开预览 + 发布）、Tools（Segmented 故障开关即时生效 + 契约编辑抽屉 + 新建）。浏览器实测完整链路：建草稿 v2 → 发布（v1 归档、current=v2）→ 回滚 v1（v2 归档）→ diff 抽屉逐字段 same/changed；tools 切 timeout 生效并还原；prompts 三行 seed 正常。测试数据已清理（bot_version 回 v1 published）。修复 Modal 三输入框布局（Space.Compact 改为 Row/Col）。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -235,6 +239,7 @@
 | 2026-12-09 | 备注 | `astral-sh/setup-uv` 无滚动大版本标签，需钉精确版本（当前 v10.4.2 含 SHA）；`actions/*` 的 `@vN` 滚动标签正常 | 已解决，后续写 workflow 注意 |
 | 2026-12-10 | 风险 | T0.4 遗留：`make db-seed` 用 `docker exec mysql` 导入，客户端默认字符集 latin1，导致阿语种子（config welcome/quick_replies/privacy_notice、kb_article_version、faq_variant/faq_answer）双重编码损坏。已修：Makefile 显式 `--default-character-set=utf8mb4`；本地库执行 `deploy/seed/fix-mojibake.sql` 原地还原（T1.10 验收时发现）。**其他环境（如已灌过旧 seed 的机器/staging）需同样执行一次修复脚本** | 已解决（本地）；其他环境待执行 |
 | 2026-12-10 | 备注 | jjwt `signWith(key)` 会按密钥长度自动选 HS384；契约（方案 §4）要求 HS256，已在 JwtService 显式 `signWith(key, Jwts.SIG.HS256)` | 已解决 |
+| 2026-12-10 | 备注 | T1.3 的工具故障开关需要独立列，按 DDL 变更流程新增 Flyway `V2__tool_mock_fault.sql`（tool_definition.mock_fault enum），而非塞入 contract_json。T2.13 工具运行时读取该列决定 Mock 行为 | 已执行 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

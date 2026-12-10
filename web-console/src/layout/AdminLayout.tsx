@@ -2,9 +2,11 @@ import {
   ApiOutlined,
   BookOutlined,
   DashboardOutlined,
+  FileTextOutlined,
   LogoutOutlined,
   SettingOutlined,
   RobotOutlined,
+  ToolOutlined,
   UserOutlined,
 } from '@ant-design/icons';
 import { Avatar, Dropdown, Layout, Menu, Space, Typography } from 'antd';
@@ -38,7 +40,9 @@ export function AdminLayout() {
           onClick={({ key }) => navigate(key)}
           items={[
             { key: '/configs', icon: <SettingOutlined />, label: 'Global Config' },
-            { key: '/bots', icon: <RobotOutlined />, label: 'Bots', disabled: true },
+            { key: '/bots', icon: <RobotOutlined />, label: 'Bots' },
+            { key: '/prompts', icon: <FileTextOutlined />, label: 'Prompts' },
+            { key: '/tools', icon: <ToolOutlined />, label: 'Tools' },
             { key: '/kb', icon: <BookOutlined />, label: 'Knowledge', disabled: true },
             { key: '/usage', icon: <DashboardOutlined />, label: 'Model Usage', disabled: true },
             { key: '/audit', icon: <ApiOutlined />, label: 'Audit Logs', disabled: true },

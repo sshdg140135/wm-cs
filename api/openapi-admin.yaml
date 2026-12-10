@@ -12,6 +12,9 @@ servers:
 tags:
   - name: auth
   - name: configs
+  - name: bots
+  - name: prompts
+  - name: tools
 paths:
   /api/admin/v1/auth/login:
     post:
@@ -135,6 +138,470 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/admin/v1/bots:
+    get:
+      tags: [bots]
+      summary: 列出 Bot
+      operationId: listBots
+      responses:
+        '200':
+          description: Bot 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Bot'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/admin/v1/bots/{botId}/versions:
+    parameters:
+      - name: botId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [bots]
+      summary: 列出该 Bot 的全部版本（新→旧）
+      operationId: listBotVersions
+      responses:
+        '200':
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/BotVersion'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    post:
+      tags: [bots]
+      summary: 新建草稿版本（version 自动 +1）
+      operationId: createBotVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BotVersionDraft'
+      responses:
+        '200':
+          description: 新草稿版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BotVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/bots/{botId}/versions/{versionId}:
+    parameters:
+      - name: botId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+      - name: versionId
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [bots]
+      summary: 读取单个版本
+      operationId: getBotVersion
+      responses:
+        '200':
+          description: 版本详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BotVersion'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/bots/{botId}/versions/{versionId}:publish:
+    post:
+      tags: [bots]
+      summary: 发布版本（冻结快照，current_version 指向它）
+      operationId: publishBotVersion
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 已发布版本（含冻结快照）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BotVersion'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/bots/{botId}/versions/{versionId}:rollback:
+    post:
+      tags: [bots]
+      summary: 回滚到该已发布版本（历史快照不可变）
+      operationId: rollbackBotVersion
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 回滚后生效的版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/BotVersion'
+        '400':
+          description: 目标版本从未发布过（CS-REQ-400）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/bots/{botId}/versions:diff:
+    get:
+      tags: [bots]
+      summary: 两版本字段级 diff
+      operationId: diffBotVersions
+      parameters:
+        - name: botId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: from
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: to
+          in: query
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 差异结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/VersionDiff'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/prompts:
+    get:
+      tags: [prompts]
+      summary: 列出 Prompt 模板（可按 code 过滤）
+      operationId: listPrompts
+      parameters:
+        - name: code
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Prompt 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Prompt'
+    post:
+      tags: [prompts]
+      summary: 新建 Prompt 草稿（version 自动 +1）
+      operationId: createPrompt
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PromptDraft'
+      responses:
+        '200':
+          description: 新草稿
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Prompt'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/admin/v1/prompts/versions:
+    get:
+      tags: [prompts]
+      summary: 某 (code, scene, locale) 组合的全部版本
+      operationId: listPromptVersions
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: scene
+          in: query
+          required: true
+          schema:
+            type: string
+        - name: locale
+          in: query
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 版本列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Prompt'
+  /api/admin/v1/prompts/{id}:publish:
+    post:
+      tags: [prompts]
+      summary: 发布 Prompt 版本（同组合旧 published 归档）
+      operationId: publishPrompt
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 已发布 Prompt
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Prompt'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/tools:
+    get:
+      tags: [tools]
+      summary: 列出工具定义
+      operationId: listTools
+      responses:
+        '200':
+          description: 工具列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/Tool'
+    post:
+      tags: [tools]
+      summary: 新建工具定义
+      operationId: createTool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolDraft'
+      responses:
+        '200':
+          description: 新工具
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/admin/v1/tools/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [tools]
+      summary: 读取工具定义
+      operationId: getTool
+      responses:
+        '200':
+          description: 工具详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tool'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [tools]
+      summary: 更新工具契约 / 模式 / 故障开关（只改传入字段）
+      operationId: updateTool
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                contract: {}
+                mode:
+                  type: string
+                  enum: [mock, real]
+                mockFault:
+                  type: string
+                  enum: [none, timeout, error, empty]
+      responses:
+        '200':
+          description: 更新后工具
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/tools/{code}/fault:
+    put:
+      tags: [tools]
+      summary: 切换 Mock 故障开关（none/timeout/error/empty）
+      operationId: setToolFault
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [mockFault]
+              properties:
+                mockFault:
+                  type: string
+                  enum: [none, timeout, error, empty]
+      responses:
+        '200':
+          description: 更新后工具
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/Tool'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -211,6 +678,185 @@ components:
           type: string
           nullable: true
           example: '2026-12-10T08:00:00Z'
+    Bot:
+      type: object
+      required: [id, code, name, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+          example: bot_main
+        name:
+          type: string
+          example: Main Support Bot
+        status:
+          type: integer
+          example: 1
+        currentVersionId:
+          type: integer
+          format: int64
+          nullable: true
+        currentVersion:
+          type: integer
+          nullable: true
+          example: 1
+        updatedAt:
+          type: string
+          nullable: true
+    BotVersionDraft:
+      type: object
+      required: [flowRef, promptSetRef, modelPolicy, thresholds, tools, handoffRuleSetRef]
+      properties:
+        flowRef:
+          type: string
+          example: flow_standard@1
+        promptSetRef:
+          type: string
+          example: main@1
+        modelPolicy:
+          type: object
+          example: { rag_answer: large, translate: small }
+        thresholds:
+          type: object
+          example: { faq_direct_answer: 0.86, groundedness_min: 0.7 }
+        tools:
+          type: array
+          example: [{ name: track_shipment, enabled: true, mode: mock }]
+          items:
+            type: object
+        handoffRuleSetRef:
+          type: string
+          example: default@1
+    BotVersion:
+      allOf:
+        - $ref: '#/components/schemas/BotVersionDraft'
+        - type: object
+          required: [id, botId, version, status]
+          properties:
+            id:
+              type: integer
+              format: int64
+            botId:
+              type: integer
+              format: int64
+            version:
+              type: integer
+              example: 3
+            snapshot:
+              type: object
+              description: 发布时冻结的全量配置；草稿为空对象
+            status:
+              type: string
+              enum: [draft, published, archived]
+            publishedAt:
+              type: string
+              nullable: true
+            createdBy:
+              type: string
+            createdAt:
+              type: string
+    VersionDiff:
+      type: object
+      required: [botId, from, to, fields]
+      properties:
+        botId:
+          type: integer
+          format: int64
+        from:
+          $ref: '#/components/schemas/BotVersion'
+        to:
+          $ref: '#/components/schemas/BotVersion'
+        fields:
+          type: array
+          items:
+            type: object
+            required: [field, changed]
+            properties:
+              field:
+                type: string
+                example: flowRef
+              from: {}
+              to: {}
+              changed:
+                type: boolean
+    Prompt:
+      type: object
+      required: [id, code, scene, locale, content, version, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+          example: main
+        scene:
+          type: string
+          example: system
+        locale:
+          type: string
+          example: '*'
+        content:
+          type: string
+        version:
+          type: integer
+        status:
+          type: string
+          enum: [draft, published, archived]
+        createdAt:
+          type: string
+    PromptDraft:
+      type: object
+      required: [code, scene, locale, content]
+      properties:
+        code:
+          type: string
+        scene:
+          type: string
+        locale:
+          type: string
+        content:
+          type: string
+    Tool:
+      type: object
+      required: [id, code, contract, mode, mockFault, status]
+      properties:
+        id:
+          type: integer
+          format: int64
+        code:
+          type: string
+          example: track_shipment
+        contract:
+          type: object
+        mode:
+          type: string
+          enum: [mock, real]
+        mockFault:
+          type: string
+          enum: [none, timeout, error, empty]
+        status:
+          type: integer
+        updatedAt:
+          type: string
+          nullable: true
+    ToolDraft:
+      type: object
+      required: [code, contract]
+      properties:
+        code:
+          type: string
+        contract:
+          type: object
+        mode:
+          type: string
+          enum: [mock, real]
+          default: mock
+        mockFault:
+          type: string
+          enum: [none, timeout, error, empty]
+          default: none
   responses:
     BadRequest:
       description: 请求不合法（CS-REQ-400）
