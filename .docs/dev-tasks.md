@@ -13,7 +13,7 @@
 |---|---|
 | 当前里程碑 | **M0 基建** |
 | 当前任务 | T0.5（下一个未完成） |
-| 累计进度 | **4 / 52** |
+| 累计进度 | **5 / 52** |
 | 最后更新 | 2026-12-10 |
 
 ---
@@ -65,13 +65,28 @@
 - 若一次会话内已加载超过 2 份设计文档章节，说明任务粒度太粗——停下来按 §0.5 拆分；
 - 会话中途被截断时，断点信息只写进任务行（见 §0.2），不依赖会话历史。
 
-### 0.5 任务粒度与拆分规则
+## 0.5 任务粒度与拆分规则
 
 - 规模 S（≤2 小时）/ M（半天）可单会话完成；**L 必须拆分**为 a/b 子任务后再开工；
 - 任务内若发现隐含子任务（如「需要先做一个不在清单里的公共库」），当场在 §5 登记新任务（编号 `<原ID>.x`），拆出后单独会话完成；
 - 一个任务只产生**一类交付物**（一个接口 / 一个页面 / 一个脚本），不混合前后端。
 
-### 0.6 复制即用的会话启动提示词
+### 0.5.1 执行顺序：垂直切片（2026-12-10 起取代纯里程碑顺序）
+
+任务按 **6 个垂直切片**执行：每个切片内先把该功能的后端 API 做完，随即做对应的前端页面，让每段工作结束都有可打开、可操作的东西。里程碑分组仅用于统计。
+
+| 切片 | 内容与顺序 |
+|---|---|
+| S0 M0 收尾 | T0.5 ES 索引 → T0.6 Java 骨架 → T0.7 Python 骨架 → **T3.5 Widget 骨架+Demo（提前）** |
+| S1 后台登录可点 | T0.8 登录 API → T0.9 配置 API → T1.10 登录页+布局+全局配置页 |
+| S2 Bot/Prompt/工具管理页 | T1.1 → T1.2 → T1.3 → T1.11 前端三页 |
+| S3 知识库管理页 | T1.4 → T1.5 → T1.6 发布链路 → T1.7 → T1.8 → T1.9 摄取 → T1.12 前端三页 |
+| S4 AI 闭环（后端为主） | T2.1 → T2.16（依赖链见任务表） |
+| S5 用户端联通 | T3.1 → T3.4 → T3.6 → T3.7 → T3.8 → T3.9（已提前完成则只补联调）→ T3.10 → M4 |
+
+规则：切片内任务仍按各自「依赖」列执行；跨切片的依赖（如 T1.11 依赖 T1.10 的布局）以切片顺序天然满足。前端任务开工前先补该功能的 `api/openapi-*.yaml` 契约片段（CI 的 openapi job 会 lint）。
+
+## 0.6 复制即用的会话启动提示词
 
 ```text
 继续 wm-cs 项目开发。请先读 .docs/dev-tasks.md 的 §0 与 §1，找到第一个未完成任务，
@@ -88,9 +103,9 @@
 | M0 基建 | 9 | 4 | ✅✅✅✅☐☐☐☐☐ | 1–4 |
 | M1 配置与知识 | 12 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
-| M3 用户端 | 10 | 0 | ☐☐☐☐☐☐☐☐☐☐ | 15–17 |
+| M3 用户端 | 10 | 1 | ✅☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **4** | **8%** | |
+| **合计** | **52** | **5** | **10%** | |
 
 ---
 
@@ -170,7 +185,7 @@
 | ☐ | T3.2 | SSE 转发链路：Java 调 Python `/internal/ai/respond`、事件透传、机器人消息落库（含 citations / locale）、更新 `state_json` | 端到端：发消息 → 收到流式回复 → 库中有记录 | T2.7, T3.1 | M |
 | ☐ | T3.3 | `PUT /reply-locale` 接口 + 自动语言跟随（未手动切换时识别结果写回） | 切语言后新回复语种改变，历史消息不变 | T3.2 | S |
 | ☐ | T3.4 | 历史消息分页 + `afterSeq` 补齐接口 | 断线重连不丢消息 | T3.1 | S |
-| ☐ | T3.5 | Widget 骨架：Shadow DOM、Launcher / Panel、主题变量、欢迎语与快捷问题渲染 | 嵌入 demo 页显示正常 | T0.1 | M |
+| ✅ | T3.5 | Widget 骨架：Shadow DOM、Launcher / Panel、主题变量、欢迎语与快捷问题渲染 | 嵌入 demo 页显示正常 | T0.1 | M |
 | ☐ | T3.6 | Widget 流式渲染：`message.delta` 打字机、`tool.step` 步骤态、`citation` 来源、查件富卡片 | 查件场景显示卡片 | T3.2, T3.5 | M |
 | ☐ | T3.7 | Widget 语言选择器（en_US / ar_SA）+ RTL 样式（dir / logical properties / Arabic 字体） | 切到 ar 后布局镜像正确 | T3.3, T3.5 | M |
 | ☐ | T3.8 | Widget 断线重连 + 轮询降级（SSE 连续失败 3 次） | 断网 30s 恢复后消息补齐 | T3.4, T3.6 | M |
@@ -198,6 +213,7 @@
 | 2026-12-09 | T0.2 | 完成 | .github/workflows/ci.yml, README.md（CI 徽章）, web-console/package-lock.json, web-widget/package-lock.json, web-console/.npmrc, web-widget/.npmrc | 首次推送后 CI 失败，诊断出两处：setup-uv@v10 不存在（该仓库无滚动大版本标签，钉 SHA v10.4.2）；lockfile 由公司私服生成（npm.imile-inc.com×87，GitHub 不可达且公开仓库泄露内网域名，用公网 registry 重建并加 .npmrc 防复发）。修复后 run 48278713548 全绿（Java/OpenAPI 首次即过）。分支保护待人工配置（见 §5）。 |
 | 2026-12-10 | T0.3 | 完成 | deploy/docker-compose.dev.yml, deploy/rocketmq/broker.conf, Makefile（dev/dev-down/dev-logs）, .gitignore（deploy/data/） | 5 容器（mysql 8.4.13 / redis 7 / RocketMQ 5.3 namesrv+broker / ES 8.15.3）全部 healthy，ES :9200 返回 8.15.3，make dev 幂等复跑通过。环境前置：WSL 功能经 DISM 启用+重启（wsl 3.0.5.0），winget 安装 Docker Desktop 29.10.1 + Compose v5.8.1。踩坑：broker 镜像以 uid=3000 运行，Windows 上 named volume 属主是 root 导致 broker 无法写 store/logs 启动即崩——改用宿主机 bind mount（deploy/data/，已 gitignore）；broker 健康检查用 TCP 探 10911（mqadmin 不在 PATH）。 |
 | 2026-12-10 | T0.4 | 完成 | cs-java/cs-server/src/main/resources/db/migration/V1__init.sql, deploy/seed/seed.sql, cs-java/pom.xml（flyway/mysql 版本属性）, cs-java/cs-server/pom.xml（flyway-maven-plugin）, Makefile（db-migrate/db-seed，make dev 串联） | 28 张表（含 flyway_schema_history）全部建成；seed：6 条全局配置、bot_main v1（published）、3 条 prompt、3 个工具定义、handoff 规则集、3 篇文章（en×2/ar×1）+3 个版本、3 条 FAQ（6 问法 5 答案）、admin 账号（bcrypt 已验证 admin123）。V1 只含 DDL，seed 放 deploy/seed/（不进 Flyway，避免 staging/prod 灌演示数据）；seed 全部 INSERT IGNORE 幂等。注：因父 POM 未发布到仓库，db-migrate 先执行 `mvn -pl cs-server -am install -DskipTests` 再 flyway:migrate。 |
+| 2026-12-10 | T3.5 | 完成（提前执行） | web-widget/{package.json,eslint.config.js,tsconfig.json,vite.config.ts,index.html}, web-widget/src/{index.ts,element.ts,demo.ts,i18n/index.ts,styles/widget.css.ts}, .claude/launch.json | Shadow DOM 自定义元素 `<wm-cs-widget locale brand>`；Launcher→Panel、欢迎语+3 快捷问题、语言选择器（en_US/ar_SA 即时切换）、RTL（dir 属性+logical properties+阿语文案）、主题 CSS 变量（`--wmcs-primary` 可被宿主覆盖）。浏览器实测：面板打开/发送消息/切阿语 RTL 全部正常，历史消息切语言后保留（符合 design.md §5.1 语义），console 无报错。构建产物 widget.js 9.73 kB (gzip 3.5 kB)。发送暂为本地占位回复，T3.2 接通 SSE 后替换。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -208,6 +224,7 @@
 
 | 日期 | 类型 | 描述 | 状态 |
 |---|---|---|---|
+| 2026-12-10 | 范围变更 | 开发顺序改为**垂直切片制**（见 §0.5.1）：每切片后端 API 完成后立即做对应前端页面，尽早产出可点界面。用户确认按 6 切片执行，且 T3.5（Widget 骨架+Demo）提前到 M0 收尾阶段做（只依赖已完成的 T0.1）。里程碑分组保留用于统计，不再代表执行顺序 | 已确认执行 |
 | 2026-12-09 | 风险 | 本机 `~/.npmrc` 默认 registry 指向公司私服 `npm.imile-inc.com`，此前生成的前端 lockfile 含 87 处内网 `resolved` URL（公开仓库会泄露内网域名且 GitHub CI 无法安装）。已用 `registry.npmjs.org` 重新生成；两个前端工程各加 `.npmrc` 指向公网 registry 防止复发 | 已解决 |
 | 2026-12-09 | 备注 | `astral-sh/setup-uv` 无滚动大版本标签，需钉精确版本（当前 v10.4.2 含 SHA）；`actions/*` 的 `@vN` 滚动标签正常 | 已解决，后续写 workflow 注意 |
 | 2026-12-09 | 决策 | 分支保护：用户已在网页端配置规则，但确认**不启用 PR 强制**，保留直推 main 的工作流；验收 gate 为「每次 push 后 CI 全绿」（已验证：直推测试提交 a32c860 被接受且 CI 绿）。保护规则对管理员直推不设防属预期行为 | 已确认 |

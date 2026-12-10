@@ -3,13 +3,19 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "wm-cs 用户端聊天组件（TS + Web Components + Vite）。组件在 M3-T3.5 起实现。",
+  "description": "wm-cs 用户端聊天组件（TS + Web Components + Vite）",
   "scripts": {
-    "lint": "eslint ."
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "lint": "eslint .",
+    "preview": "vite preview"
   },
   "devDependencies": {
     "@eslint/js": "^9.16.0",
     "eslint": "^9.16.0",
-    "globals": "^15.13.0"
+    "globals": "^15.13.0",
+    "typescript": "^5.7.2",
+    "typescript-eslint": "^8.18.0",
+    "vite": "^6.0.5"
   }
 }

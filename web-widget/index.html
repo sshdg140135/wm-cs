@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>wm-cs Widget Demo</title>
+    <style>
+      body {
+        margin: 0;
+        font-family: system-ui, sans-serif;
+        background: #f8fafc;
+        color: #1c2733;
+      }
+      .hero {
+        max-width: 720px;
+        margin: 80px auto;
+        padding: 0 24px;
+      }
+      .hero h1 { font-size: 28px; }
+      .hero p { color: #64748b; line-height: 1.6; }
+      .theme-toggle { margin-top: 24px; }
+      .theme-toggle button {
+        font: inherit;
+        padding: 8px 14px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        background: #fff;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <h1>Demo Host Page</h1>
+      <p>
+        This page simulates a customer website embedding the chat widget. The widget below is
+        isolated in a Shadow DOM — try resizing the window or switching the language.
+      </p>
+      <div class="theme-toggle">
+        <button id="theme">Switch brand color</button>
+        <button id="toggle">Toggle widget</button>
+      </div>
+    </main>
+
+    <wm-cs-widget locale="en_US" brand="XX Logistics"></wm-cs-widget>
+
+    <script type="module" src="/src/demo.ts"></script>
+  </body>
+</html>
