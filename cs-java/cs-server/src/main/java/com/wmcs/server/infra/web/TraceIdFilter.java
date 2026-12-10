@@ -1,0 +1,37 @@
+package com.wmcs.server.infra.web;
+
+import com.wmcs.common.trace.TraceIds;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.slf4j.MDC;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.stereotype.Component;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+/** 为每个请求建立 trace_id（优先沿用上游 traceparent / X-Trace-Id），响应头回写。 */
+@Component
+@Order(Ordered.HIGHEST_PRECEDENCE)
+public class TraceIdFilter extends OncePerRequestFilter {
+
+  @Override
+  protected void doFilterInternal(
+      HttpServletRequest request, HttpServletResponse response, FilterChain chain)
+      throws ServletException, IOException {
+    String traceId = TraceIds.fromTraceparent(request.getHeader(TraceIds.TRACEPARENT));
+    if (traceId == null) {
+      String header = request.getHeader(TraceIds.HEADER);
+      traceId = (header != null && header.matches("[0-9a-f]{32}")) ? header : TraceIds.generate();
+    }
+    MDC.put(TraceIds.MDC_KEY, traceId);
+    response.setHeader(TraceIds.HEADER, traceId);
+    try {
+      chain.doFilter(request, response);
+    } finally {
+      MDC.remove(TraceIds.MDC_KEY);
+    }
+  }
+}

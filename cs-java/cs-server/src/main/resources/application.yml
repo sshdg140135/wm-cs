@@ -1,12 +1,20 @@
+server:
+  port: 8080
+
 spring:
   application:
     name: cs-server
 
-server:
-  port: 8080
+wmcs:
+  worker-id: 0
 
 management:
   endpoints:
     web:
       exposure:
         include: health,info
+
+logging:
+  pattern:
+    # trace_id 进日志（方案 §4 可观测性）
+    level: "%5p [%X{traceId:-}]"

@@ -11,9 +11,9 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M0 基建** |
-| 当前任务 | T0.6（下一个未完成） |
-| 累计进度 | **6 / 52** |
+| 当前里程碑 | **M0 基建（S0 切片完成）** |
+| 当前任务 | T0.8（S1 切片：后台登录可点） |
+| 累计进度 | **8 / 52** |
 | 最后更新 | 2026-12-10 |
 
 ---
@@ -100,12 +100,12 @@
 
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
-| M0 基建 | 9 | 5 | ✅✅✅✅✅☐☐☐☐ | 1–4 |
+| M0 基建 | 9 | 7 | ✅✅✅✅✅✅✅☐☐ | 1–4 |
 | M1 配置与知识 | 12 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
 | M3 用户端 | 10 | 1 | ✅☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **6** | **12%** | |
+| **合计** | **52** | **8** | **15%** | |
 
 ---
 
@@ -134,8 +134,8 @@
 | ✅ | T0.3 | `deploy/docker-compose.dev.yml`：MySQL 8 / Redis 7 / RocketMQ 5（namesrv+broker）/ ES 8.15；`make dev` 一键启动 | 4 类容器 healthy；ES `:9200` 可访问 | T0.1 | S |
 | ✅ | T0.4 | Flyway V1 全量 DDL（MVP 表 + 二期预留表）+ seed（全局配置、Bot v1、样例文章/FAQ） | `make dev` 后表齐全，seed 数据可查 | T0.3 | M |
 | ✅ | T0.5 | ES 索引脚本：`kb_chunks_v1` / `faq_variants_v1` mapping + 别名 `kb_chunks` / `faq_variants` | 索引与别名创建成功，kNN 查询可执行 | T0.3 | S |
-| ☐ | T0.6 | Java 骨架：Spring Boot 启动、`/healthz` `/readyz`、统一响应体与错误码（`CS-<域>-<三位>`）、雪花 ID / ULID 工具、OTel 接入 | 应用可启动；错误码格式校验通过 | T0.4 | M |
-| ☐ | T0.7 | Python 骨架：FastAPI、settings（环境变量）、结构化日志（trace_id）、`/healthz` | `uv run uvicorn app.main:app` 可启动 | T0.1 | S |
+| ✅ | T0.6 | Java 骨架：Spring Boot 启动、`/healthz` `/readyz`、统一响应体与错误码（`CS-<域>-<三位>`）、雪花 ID / ULID 工具、OTel 接入 | 应用可启动；错误码格式校验通过 | T0.4 | M |
+| ✅ | T0.7 | Python 骨架：FastAPI、settings（环境变量）、结构化日志（trace_id）、`/healthz` | `uv run uvicorn app.main:app` 可启动 | T0.1 | S |
 | ☐ | T0.8 | 管理端鉴权：`POST /api/admin/v1/auth/login`（userCode + bcrypt）→ JWT；拦截器 + 角色校验 | 登录返回 token；无 token 访问管理接口返回 401 | T0.6 | S |
 | ☐ | T0.9 | 全局配置 API：`config_entry` CRUD + Caffeine 缓存（TTL 60s）+ 发布后失效 | 配置读写生效；缓存命中可观测 | T0.8 | M |
 
@@ -215,6 +215,8 @@
 | 2026-12-10 | T0.4 | 完成 | cs-java/cs-server/src/main/resources/db/migration/V1__init.sql, deploy/seed/seed.sql, cs-java/pom.xml（flyway/mysql 版本属性）, cs-java/cs-server/pom.xml（flyway-maven-plugin）, Makefile（db-migrate/db-seed，make dev 串联） | 28 张表（含 flyway_schema_history）全部建成；seed：6 条全局配置、bot_main v1（published）、3 条 prompt、3 个工具定义、handoff 规则集、3 篇文章（en×2/ar×1）+3 个版本、3 条 FAQ（6 问法 5 答案）、admin 账号（bcrypt 已验证 admin123）。V1 只含 DDL，seed 放 deploy/seed/（不进 Flyway，避免 staging/prod 灌演示数据）；seed 全部 INSERT IGNORE 幂等。注：因父 POM 未发布到仓库，db-migrate 先执行 `mvn -pl cs-server -am install -DskipTests` 再 flyway:migrate。 |
 | 2026-12-10 | T3.5 | 完成（提前执行） | web-widget/{package.json,eslint.config.js,tsconfig.json,vite.config.ts,index.html}, web-widget/src/{index.ts,element.ts,demo.ts,i18n/index.ts,styles/widget.css.ts}, .claude/launch.json | Shadow DOM 自定义元素 `<wm-cs-widget locale brand>`；Launcher→Panel、欢迎语+3 快捷问题、语言选择器（en_US/ar_SA 即时切换）、RTL（dir 属性+logical properties+阿语文案）、主题 CSS 变量（`--wmcs-primary` 可被宿主覆盖）。浏览器实测：面板打开/发送消息/切阿语 RTL 全部正常，历史消息切语言后保留（符合 design.md §5.1 语义），console 无报错。构建产物 widget.js 9.73 kB (gzip 3.5 kB)。发送暂为本地占位回复，T3.2 接通 SSE 后替换。 |
 | 2026-12-10 | T0.5 | 完成 | deploy/es/kb_chunks_v1.json, deploy/es/faq_variants_v1.json, deploy/es/init-es.sh, Makefile（make dev 串联） | 两索引 + 别名创建成功（kb_chunks→kb_chunks_v1、faq_variants→faq_variants_v1）；mapping 按方案 §6.1（dense_vector dims=1024 cosine HNSW m=16 ef_construction=100）；实测写入 1024 维向量后 kNN 查询命中（score≈1.0）；脚本幂等（重复执行 skip create、别名 ensure）；已接入 make dev。注：text-embedding-v4 实际维度待 M1-T1.8 首日核对官方文档（若≠1024 需改 mapping 重建）。 |
+| 2026-12-10 | T0.6 | 完成 | cs-java/cs-common/src/main/java/com/wmcs/common/{api/ApiResponse,error/ErrorCode,error/BizException,trace/TraceIds,id/Ulid,id/SnowflakeIdGenerator}.java, cs-java/cs-server/src/main/java/com/wmcs/server/{infra/web/TraceIdFilter,infra/web/GlobalExceptionHandler,infra/config/CoreConfig,api/system/HealthController}.java, cs-java/cs-server/src/main/resources/application.yml, 测试×3 | 错误码 `CS-<域>-<三位>` 枚举（OK/REQ/AUTH/CONV/TOOL/SYS）+ 格式测试；统一响应体 code/message/traceId/data；traceparent→X-Trace-Id 透传（实测上游 ID 原样回写）；雪花 ID 10k 单调唯一测试、ULID 26 位 Crockford 测试；UTC 默认时区；/healthz /readyz 实测通过；mvn test 7 个全过。OTel SDK 接入留待部署阶段（当前用 trace_id 透传对齐 W3C 语义）。 |
+| 2026-12-10 | T0.7 | 完成 | ai-python/app/{settings.py,logging_setup.py,middleware.py,main.py}, ai-python/tests/test_health.py, ai-python/pyproject.toml（+pydantic-settings） | pydantic-settings 环境变量配置（MySQL/Redis/ES/MQ/OpenAI/阿里云/内部 token）；JSON 行日志含 trace_id 字段；TraceIdMiddleware 沿用 traceparent/X-Trace-Id 并回写（修复：reset 前先取局部变量，否则拿到默认值）；/healthz /readyz；uvicorn 实测 5 测试全过、curl 验证通过。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
