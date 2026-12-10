@@ -20,6 +20,7 @@ web-widget/node_modules/
 web-widget/dist/
 web-console/node_modules/
 web-console/dist/
+web-console/tsconfig.tsbuildinfo
 
 # deploy local data (docker bind mounts)
 deploy/data/

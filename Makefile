@@ -46,7 +46,8 @@ db-migrate:
 	cd cs-java/cs-server && mvn -q -B flyway:migrate
 
 db-seed:
-	docker exec -i wmcs-mysql mysql -uroot -proot wmcs < deploy/seed/seed.sql
+	# 必须显式 utf8mb4：docker exec 的 mysql 客户端默认 latin1，会把阿语等种子内容双重编码
+	docker exec -i wmcs-mysql mysql --default-character-set=utf8mb4 -uroot -proot wmcs < deploy/seed/seed.sql
 
 dev-down:
 	$(COMPOSE_DEV) down

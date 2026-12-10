@@ -11,9 +11,9 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M0 基建（S0 切片完成）** |
-| 当前任务 | T0.8（S1 切片：后台登录可点） |
-| 累计进度 | **8 / 52** |
+| 当前里程碑 | **M1 配置与知识（S1 切片完成）** |
+| 当前任务 | T1.11（S2 切片：Bot/Prompt/工具管理页） |
+| 累计进度 | **11 / 52** |
 | 最后更新 | 2026-12-10 |
 
 ---
@@ -100,12 +100,12 @@
 
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
-| M0 基建 | 9 | 7 | ✅✅✅✅✅✅✅☐☐ | 1–4 |
-| M1 配置与知识 | 12 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
+| M0 基建 | 9 | 9 | ✅✅✅✅✅✅✅✅✅ | 1–4 |
+| M1 配置与知识 | 12 | 1 | ✅☐☐☐☐☐☐☐☐☐☐☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
 | M3 用户端 | 10 | 1 | ✅☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **8** | **15%** | |
+| **合计** | **52** | **11** | **21%** | |
 
 ---
 
@@ -136,8 +136,8 @@
 | ✅ | T0.5 | ES 索引脚本：`kb_chunks_v1` / `faq_variants_v1` mapping + 别名 `kb_chunks` / `faq_variants` | 索引与别名创建成功，kNN 查询可执行 | T0.3 | S |
 | ✅ | T0.6 | Java 骨架：Spring Boot 启动、`/healthz` `/readyz`、统一响应体与错误码（`CS-<域>-<三位>`）、雪花 ID / ULID 工具、OTel 接入 | 应用可启动；错误码格式校验通过 | T0.4 | M |
 | ✅ | T0.7 | Python 骨架：FastAPI、settings（环境变量）、结构化日志（trace_id）、`/healthz` | `uv run uvicorn app.main:app` 可启动 | T0.1 | S |
-| ☐ | T0.8 | 管理端鉴权：`POST /api/admin/v1/auth/login`（userCode + bcrypt）→ JWT；拦截器 + 角色校验 | 登录返回 token；无 token 访问管理接口返回 401 | T0.6 | S |
-| ☐ | T0.9 | 全局配置 API：`config_entry` CRUD + Caffeine 缓存（TTL 60s）+ 发布后失效 | 配置读写生效；缓存命中可观测 | T0.8 | M |
+| ✅ | T0.8 | 管理端鉴权：`POST /api/admin/v1/auth/login`（userCode + bcrypt）→ JWT；拦截器 + 角色校验 | 登录返回 token；无 token 访问管理接口返回 401 | T0.6 | S |
+| ✅ | T0.9 | 全局配置 API：`config_entry` CRUD + Caffeine 缓存（TTL 60s）+ 发布后失效 | 配置读写生效；缓存命中可观测 | T0.8 | M |
 
 ### M1 配置与知识（12 项）
 
@@ -152,7 +152,7 @@
 | ☐ | T1.7 | Python 摄取：解析器（Markdown / HTML / PDF / DOCX → 结构化文本） | 4 种格式样例解析出标题层级 | T0.7 | M |
 | ☐ | T1.8 | Python 切分器（结构感知，512–800 tokens，overlap 80）+ 阿里云 text-embedding-v4 客户端（批量 ≤10、重试） | 单测：切分边界正确；embedding 返回 1024 维（以实测为准） | T0.7 | M |
 | ☐ | T1.9 | Python `POST /internal/rag/ingest`：读 MySQL → 切分 → 向量化 → 写 ES（双索引）+ 删旧版本 + 幂等 | 发布文章后 30s 内 ES 可检索到 chunk | T1.6, T1.7, T1.8 | M |
-| ☐ | T1.10 | 管理后台前端：登录页 + 布局 + 全局配置页（单套配置表单） | 浏览器可登录并修改品牌 / 欢迎语 | T0.9 | M |
+| ✅ | T1.10 | 管理后台前端：登录页 + 布局 + 全局配置页（单套配置表单） | 浏览器可登录并修改品牌 / 欢迎语 | T0.9 | M |
 | ☐ | T1.11 | 管理后台前端：Bot 版本页（发布 / 回滚 / diff）+ Prompt 页 + 工具页（含故障开关） | 三页 CRUD 与发布动作可用 | T1.10, T1.1–T1.3 | M |
 | ☐ | T1.12 | 管理后台前端：文章页（编辑 / 导入 / 发布 / 回滚）+ FAQ 页 + 未命中问题页 | 文章发布后列表状态正确 | T1.11, T1.4, T1.5 | M |
 
@@ -217,6 +217,9 @@
 | 2026-12-10 | T0.5 | 完成 | deploy/es/kb_chunks_v1.json, deploy/es/faq_variants_v1.json, deploy/es/init-es.sh, Makefile（make dev 串联） | 两索引 + 别名创建成功（kb_chunks→kb_chunks_v1、faq_variants→faq_variants_v1）；mapping 按方案 §6.1（dense_vector dims=1024 cosine HNSW m=16 ef_construction=100）；实测写入 1024 维向量后 kNN 查询命中（score≈1.0）；脚本幂等（重复执行 skip create、别名 ensure）；已接入 make dev。注：text-embedding-v4 实际维度待 M1-T1.8 首日核对官方文档（若≠1024 需改 mapping 重建）。 |
 | 2026-12-10 | T0.6 | 完成 | cs-java/cs-common/src/main/java/com/wmcs/common/{api/ApiResponse,error/ErrorCode,error/BizException,trace/TraceIds,id/Ulid,id/SnowflakeIdGenerator}.java, cs-java/cs-server/src/main/java/com/wmcs/server/{infra/web/TraceIdFilter,infra/web/GlobalExceptionHandler,infra/config/CoreConfig,api/system/HealthController}.java, cs-java/cs-server/src/main/resources/application.yml, 测试×3 | 错误码 `CS-<域>-<三位>` 枚举（OK/REQ/AUTH/CONV/TOOL/SYS）+ 格式测试；统一响应体 code/message/traceId/data；traceparent→X-Trace-Id 透传（实测上游 ID 原样回写）；雪花 ID 10k 单调唯一测试、ULID 26 位 Crockford 测试；UTC 默认时区；/healthz /readyz 实测通过；mvn test 7 个全过。OTel SDK 接入留待部署阶段（当前用 trace_id 透传对齐 W3C 语义）。 |
 | 2026-12-10 | T0.7 | 完成 | ai-python/app/{settings.py,logging_setup.py,middleware.py,main.py}, ai-python/tests/test_health.py, ai-python/pyproject.toml（+pydantic-settings） | pydantic-settings 环境变量配置（MySQL/Redis/ES/MQ/OpenAI/阿里云/内部 token）；JSON 行日志含 trace_id 字段；TraceIdMiddleware 沿用 traceparent/X-Trace-Id 并回写（修复：reset 前先取局部变量，否则拿到默认值）；/healthz /readyz；uvicorn 实测 5 测试全过、curl 验证通过。 |
+| 2026-12-10 | T0.8 | 完成 | cs-java/pom.xml（mybatis-plus/jjwt 版本属性）, cs-java/cs-server/pom.xml（+mybatis-plus/mysql-connector/bcrypt-crypto/jjwt/validation/h2）, application.yml（datasource/jwt）, infra/auth/{JwtProperties,AdminPrincipal,JwtService,AdminAuthInterceptor,AuthConfig}.java, staff/{Staff,StaffMapper,StaffService}.java, api/admin/{AuthController,dto/LoginRequest,dto/LoginResponse}.java, infra/web/GlobalExceptionHandler.java（+400 处理）, 测试×2, api/openapi-admin.yaml（登录段） | 登录发 HS256 JWT（8h，claims userId/role/siteCode；jjwt 曾按密钥长度自动选 HS384，已显式钉 HS256）；BCrypt 校验，失败统一 401 防枚举；拦截器覆盖 /api/admin/**（放行 login），非 admin 角色 403；实测：登录 200 / 错密码 401 / 无 token 401 / agent 角色 403。验收测试用 H2 内存库（test profile），CI 不依赖 MySQL。 |
+| 2026-12-10 | T0.9 | 完成 | config/{ConfigEntry,ConfigEntryMapper,ConfigEntryDto,ConfigService}.java, api/admin/ConfigController.java, infra/config/CacheConfig.java（Caffeine TTL 60s + recordStats）, api/openapi-admin.yaml（configs 段） | GET 列表/单条、PUT 更新（version+1、updated_by 取 JWT userCode）；@CacheEvict 全量失效；缓存命中经 /actuator/metrics/cache.gets?tag=result:hit 实测可观测（3 请求 = 1 miss + 2 hit）。注：Caffeine 缓存默认懒创建导致 micrometer 不绑定，CacheConfig 改为启动即创建。 |
+| 2026-12-10 | T1.10 | 完成 | web-console/{package.json,index.html,vite.config.ts,tsconfig.json,eslint.config.js}, src/{main.tsx,App.tsx,styles.css,vite-env.d.ts}, src/api/{client.ts,types.ts}, src/layout/AdminLayout.tsx, src/pages/admin/{LoginPage.tsx,ConfigPage.tsx}, .claude/launch.json（+web-console）, deploy/seed/fix-mojibake.sql, Makefile（db-seed 字符集） | React 18 + Vite 6 + TS + AntD 5；登录页（JWT 存 localStorage、401 自动回登录页）、侧边栏布局（后续页面菜单已占位）、全局配置页（表格 + JSON 编辑抽屉 + 保存 v+1）。浏览器实测：登录→配置列表 6 条→编辑 brand 保存生效→未登录访问自动跳回 /login，console 无报错。修复 T0.4 遗留：`make db-seed` 的 mysql 客户端默认 latin1，阿语种子双重编码损坏（库内 hex C399 即 mojibake）；Makefile 加 --default-character-set=utf8mb4，本地库用 fix-mojibake.sql 原地还原（latin1→bytes→utf8mb4，纯 ASCII 行不变）。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -230,7 +233,8 @@
 | 2026-12-10 | 范围变更 | 开发顺序改为**垂直切片制**（见 §0.5.1）：每切片后端 API 完成后立即做对应前端页面，尽早产出可点界面。用户确认按 6 切片执行，且 T3.5（Widget 骨架+Demo）提前到 M0 收尾阶段做（只依赖已完成的 T0.1）。里程碑分组保留用于统计，不再代表执行顺序 | 已确认执行 |
 | 2026-12-09 | 风险 | 本机 `~/.npmrc` 默认 registry 指向公司私服 `npm.imile-inc.com`，此前生成的前端 lockfile 含 87 处内网 `resolved` URL（公开仓库会泄露内网域名且 GitHub CI 无法安装）。已用 `registry.npmjs.org` 重新生成；两个前端工程各加 `.npmrc` 指向公网 registry 防止复发 | 已解决 |
 | 2026-12-09 | 备注 | `astral-sh/setup-uv` 无滚动大版本标签，需钉精确版本（当前 v10.4.2 含 SHA）；`actions/*` 的 `@vN` 滚动标签正常 | 已解决，后续写 workflow 注意 |
-| 2026-12-09 | 决策 | 分支保护：用户已在网页端配置规则，但确认**不启用 PR 强制**，保留直推 main 的工作流；验收 gate 为「每次 push 后 CI 全绿」（已验证：直推测试提交 a32c860 被接受且 CI 绿）。保护规则对管理员直推不设防属预期行为 | 已确认 |
+| 2026-12-10 | 风险 | T0.4 遗留：`make db-seed` 用 `docker exec mysql` 导入，客户端默认字符集 latin1，导致阿语种子（config welcome/quick_replies/privacy_notice、kb_article_version、faq_variant/faq_answer）双重编码损坏。已修：Makefile 显式 `--default-character-set=utf8mb4`；本地库执行 `deploy/seed/fix-mojibake.sql` 原地还原（T1.10 验收时发现）。**其他环境（如已灌过旧 seed 的机器/staging）需同样执行一次修复脚本** | 已解决（本地）；其他环境待执行 |
+| 2026-12-10 | 备注 | jjwt `signWith(key)` 会按密钥长度自动选 HS384；契约（方案 §4）要求 HS256，已在 JwtService 显式 `signWith(key, Jwts.SIG.HS256)` | 已解决 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

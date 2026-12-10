@@ -1,0 +1,240 @@
+openapi: 3.0.3
+info:
+  title: wm-cs Admin API
+  description: |
+    管理端契约（MVP 单实例，单角色 admin）。
+    - 鉴权：`POST /api/admin/v1/auth/login` 换取 HS256 JWT（8h），其余接口以 `Authorization: Bearer <token>` 访问
+    - 统一响应体：`{code, message, traceId, data}`，错误码 `CS-<域>-<三位>`（成功为 `CS-OK-000`）
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+    description: 本地开发
+tags:
+  - name: auth
+  - name: configs
+paths:
+  /api/admin/v1/auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: 管理端登录
+      description: userCode + 密码（bcrypt 校验），成功返回 JWT；失败统一 401，不区分用户不存在 / 密码错 / 已停用。
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: 登录成功
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/LoginResponse'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  /api/admin/v1/configs:
+    get:
+      operationId: listConfigs
+      tags: [configs]
+      summary: 列出全部全局配置
+      responses:
+        '200':
+          description: 配置列表（按 key 升序）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ConfigEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/admin/v1/configs/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+        example: brand
+    get:
+      operationId: getConfig
+      tags: [configs]
+      summary: 读取单个配置
+      responses:
+        '200':
+          description: 配置条目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ConfigEntry'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      operationId: updateConfig
+      tags: [configs]
+      summary: 更新配置值
+      description: |
+        整体替换 `value_json` 并 `version + 1`；写后本地缓存（Caffeine，TTL 60s）立即失效。
+        `updated_by` 取自 JWT 中的 userCode。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  description: 新值（任意 JSON）
+                  example:
+                    name: XX Logistics
+                    tone: professional, courteous, concise
+      responses:
+        '200':
+          description: 更新后的配置条目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ConfigEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiResponse:
+      type: object
+      required: [code, message, traceId]
+      properties:
+        code:
+          type: string
+          description: 业务码，成功为 CS-OK-000
+          example: CS-OK-000
+        message:
+          type: string
+          example: ok
+        traceId:
+          type: string
+          example: 4bf92f3577b34da6a3ce929d0e0e4736
+        data: {}
+    LoginRequest:
+      type: object
+      required: [userCode, password]
+      properties:
+        userCode:
+          type: string
+          example: admin
+        password:
+          type: string
+          format: password
+          example: admin123
+    LoginResponse:
+      type: object
+      required: [token, user]
+      properties:
+        token:
+          type: string
+          description: HS256 JWT，有效期 8h
+        user:
+          type: object
+          required: [userCode, name, role]
+          properties:
+            userCode:
+              type: string
+              example: admin
+            name:
+              type: string
+              example: Administrator
+            role:
+              type: string
+              enum: [admin, supervisor, agent]
+              example: admin
+    ConfigEntry:
+      type: object
+      required: [key, value, version, updatedBy]
+      properties:
+        key:
+          type: string
+          example: brand
+        value:
+          description: 任意 JSON 值
+          example:
+            name: XX Logistics
+        version:
+          type: integer
+          minimum: 1
+          example: 3
+        updatedBy:
+          type: string
+          example: admin
+        updatedAt:
+          type: string
+          nullable: true
+          example: '2026-12-10T08:00:00Z'
+  responses:
+    BadRequest:
+      description: 请求不合法（CS-REQ-400）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    Unauthorized:
+      description: 未认证或 token 无效/过期（CS-AUTH-401）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    Forbidden:
+      description: 角色不足（CS-AUTH-403）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+    NotFound:
+      description: 资源不存在（CS-REQ-404）
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiResponse'
+security:
+  - bearerAuth: []

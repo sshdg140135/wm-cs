@@ -4,15 +4,31 @@ server:
 spring:
   application:
     name: cs-server
+  datasource:
+    url: ${MYSQL_URL:jdbc:mysql://localhost:3306/wmcs?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC}
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+  flyway:
+    locations: classpath:db/migration
+  cache:
+    type: caffeine
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
 
 wmcs:
   worker-id: 0
+  auth:
+    # 生产环境由 K8s Secret 注入 JWT_SECRET；HS256 要求 >= 32 字节
+    jwt-secret: ${JWT_SECRET:wmcs-dev-only-secret-change-in-prod-0123456789abcdef}
+    jwt-ttl: 8h
 
 management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
 
 logging:
   pattern:
