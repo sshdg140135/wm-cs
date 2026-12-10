@@ -38,6 +38,7 @@ dev:
 	$(COMPOSE_DEV) up -d --wait
 	$(MAKE) db-migrate
 	$(MAKE) db-seed
+	bash deploy/es/init-es.sh
 	@echo "依赖环境就绪：MySQL :3306  Redis :6379  RocketMQ :9876/:10911  ES :9200"
 
 db-migrate:

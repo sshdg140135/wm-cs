@@ -1,0 +1,23 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 1
+  },
+  "mappings": {
+    "properties": {
+      "faq_id":         { "type": "keyword" },
+      "locale":         { "type": "keyword" },
+      "question":       { "type": "text" },
+      "status":         { "type": "keyword" },
+      "effective_from": { "type": "date" },
+      "effective_to":   { "type": "date" },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "cosine",
+        "index_options": { "type": "hnsw", "m": 16, "ef_construction": 100 }
+      }
+    }
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "settings": {
+    "number_of_shards": 1,
+    "number_of_replicas": 1
+  },
+  "mappings": {
+    "properties": {
+      "chunk_id":           { "type": "keyword" },
+      "article_id":         { "type": "keyword" },
+      "article_version_id": { "type": "keyword" },
+      "title":              { "type": "text", "fields": { "kw": { "type": "keyword", "ignore_above": 256 } } },
+      "section_path":       { "type": "text" },
+      "content":            { "type": "text" },
+      "locale":             { "type": "keyword" },
+      "tags":               { "type": "keyword" },
+      "status":             { "type": "keyword" },
+      "effective_from":     { "type": "date" },
+      "effective_to":       { "type": "date" },
+      "embedding": {
+        "type": "dense_vector",
+        "dims": 1024,
+        "index": true,
+        "similarity": "cosine",
+        "index_options": { "type": "hnsw", "m": 16, "ef_construction": 100 }
+      }
+    }
+  }
+}
