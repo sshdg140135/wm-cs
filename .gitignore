@@ -21,6 +21,9 @@ web-widget/dist/
 web-console/node_modules/
 web-console/dist/
 
+# deploy local data (docker bind mounts)
+deploy/data/
+
 # ide / os
 .idea/
 .vscode/

@@ -1,13 +1,17 @@
-.PHONY: help env-check lint lint-java lint-py lint-web test dev build
+.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs build
 
 # 可选：项目级环境覆盖（如 JAVA_HOME 指向 JDK 21），不纳入版本库
 -include .env.local
 export JAVA_HOME
 
+COMPOSE_DEV := docker compose -f deploy/docker-compose.dev.yml
+
 help:
 	@echo "make lint        - 全量静态检查（Java Spotless + Python ruff + 前端 ESLint）"
 	@echo "make test        - 全量单元测试"
-	@echo "make dev         - 拉起本地依赖（M0-T0.3 提供）"
+	@echo "make dev         - 拉起本地依赖（MySQL/Redis/RocketMQ/ES，--wait 至 healthy）"
+	@echo "make dev-down    - 停止本地依赖（保留数据卷）"
+	@echo "make dev-logs    - 跟踪本地依赖日志"
 	@echo "make build       - 构建全部模块"
 
 env-check:
@@ -31,8 +35,14 @@ test:
 	cd cs-java && mvn -q -B test
 
 dev:
-	@echo "T0.3 提供 docker compose dev 环境后可用"
-	@exit 1
+	$(COMPOSE_DEV) up -d --wait
+	@echo "依赖环境就绪：MySQL :3306  Redis :6379  RocketMQ :9876/:10911  ES :9200"
+
+dev-down:
+	$(COMPOSE_DEV) down
+
+dev-logs:
+	$(COMPOSE_DEV) logs -f
 
 build:
 	cd cs-java && mvn -q -B package -DskipTests
