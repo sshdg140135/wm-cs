@@ -43,7 +43,16 @@ export function AdminLayout() {
             { key: '/bots', icon: <RobotOutlined />, label: 'Bots' },
             { key: '/prompts', icon: <FileTextOutlined />, label: 'Prompts' },
             { key: '/tools', icon: <ToolOutlined />, label: 'Tools' },
-            { key: '/kb', icon: <BookOutlined />, label: 'Knowledge', disabled: true },
+            {
+              key: 'kb',
+              icon: <BookOutlined />,
+              label: 'Knowledge',
+              children: [
+                { key: '/kb/articles', label: 'Articles' },
+                { key: '/kb/faq', label: 'FAQ' },
+                { key: '/kb/unanswered', label: 'Unanswered' },
+              ],
+            },
             { key: '/usage', icon: <DashboardOutlined />, label: 'Model Usage', disabled: true },
             { key: '/audit', icon: <ApiOutlined />, label: 'Audit Logs', disabled: true },
           ]}

@@ -119,3 +119,85 @@ export interface ToolDraft {
   mode?: 'mock' | 'real';
   mockFault?: ToolFault;
 }
+
+/* ---------- S3 知识库（T1.12 三页） ---------- */
+
+export type ReviewState = 'draft' | 'reviewed' | 'stale';
+
+export interface KbArticleVersion {
+  id: number;
+  articleId: number;
+  locale: string;
+  title: string;
+  contentMd: string;
+  version: number;
+  reviewState: ReviewState;
+  publishedAt?: string | null;
+  createdAt?: string | null;
+}
+
+export interface KbArticle {
+  id: number;
+  category?: string | null;
+  tags: string[];
+  status: VersionStatus;
+  currentVersionId?: number | null;
+  currentVersion?: number | null;
+  locale?: string | null;
+  title?: string | null;
+  createdBy?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  versions: KbArticleVersion[];
+}
+
+export interface KbArticleDraft {
+  category?: string;
+  tags?: string[];
+  locale: string;
+  title: string;
+  contentMd: string;
+}
+
+export interface FaqVariant {
+  id: number;
+  locale: string;
+  question: string;
+}
+
+export interface FaqAnswer {
+  id: number;
+  locale: string;
+  answerMd: string;
+}
+
+export interface FaqEntry {
+  id: number;
+  category?: string | null;
+  priority: number;
+  status: VersionStatus;
+  effectiveFrom?: string | null;
+  effectiveTo?: string | null;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  variants: FaqVariant[];
+  answers: FaqAnswer[];
+}
+
+export interface FaqDraft {
+  category?: string;
+  priority?: number;
+  effectiveFrom?: string | null;
+  effectiveTo?: string | null;
+  variants: Array<{ locale: string; question: string }>;
+  answers: Array<{ locale: string; answerMd: string }>;
+}
+
+export interface UnansweredQuestion {
+  id: number;
+  locale: string;
+  question: string;
+  clusterId?: string | null;
+  resolved: boolean;
+  createdAt?: string | null;
+}

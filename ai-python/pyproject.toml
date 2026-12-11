@@ -4,8 +4,14 @@ version = "0.1.0"
 description = "wm-cs AI 平台（FastAPI + LangGraph）"
 requires-python = ">=3.12"
 dependencies = [
+    "elasticsearch>=8.15,<9",
     "fastapi>=0.115",
+    "httpx>=0.28",
     "pydantic-settings>=2.7",
+    "pymysql>=1.1",
+    "pypdf>=7.3.1",
+    "python-docx>=1.2.0",
+    "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.34",
 ]
 

@@ -92,3 +92,8 @@ INSERT IGNORE INTO faq_answer (faq_id, locale, answer_md) VALUES
 -- ========== 管理员账号（MVP 简化认证；密码 admin123，仅本地） ==========
 INSERT IGNORE INTO staff (user_code, name, password_hash, role, status) VALUES
 ('admin', 'Administrator', '$2b$10$reL8nsPvBR0cmRQ3KkRCn./7UBguG9pmQp2vLlTawpb1odohGJnWy', 'admin', 1);
+-- ========== 未命中问题样例（M1-T1.12 未命中问题页演示；M2 接通后由机器人写入） ==========
+INSERT IGNORE INTO unanswered_question (id, locale, question, cluster_id, resolved) VALUES
+(1, 'en_US', 'Can I change the delivery address after dispatch?', NULL, 0),
+(2, 'ar_SA', 'هل يمكنني تغيير عنوان التسليم بعد الإرسال؟', NULL, 0),
+(3, 'en_US', 'Do you ship to remote islands?', NULL, 1);

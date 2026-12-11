@@ -23,6 +23,17 @@ wmcs:
     # 生产环境由 K8s Secret 注入 JWT_SECRET；HS256 要求 >= 32 字节
     jwt-secret: ${JWT_SECRET:wmcs-dev-only-secret-change-in-prod-0123456789abcdef}
     jwt-ttl: 8h
+  mq:
+    # 知识发布链路（T1.6）：本地 docker compose 已起 RocketMQ 时默认 true；
+    # 无 MQ 环境置 MQ_ENABLED=false，事件走日志掉底
+    enabled: ${MQ_ENABLED:true}
+    namesrv: ${ROCKETMQ_NAMESRV:localhost:9876}
+    producer-group: wmcs-producer
+    kb-consumer-group: wmcs-kb-ingest
+  ai:
+    # Python 内部接口（摄取转发）
+    base-url: ${AI_BASE_URL:http://localhost:8000}
+    internal-token: ${INTERNAL_TOKEN:dev-internal-token}
 
 management:
   endpoints:

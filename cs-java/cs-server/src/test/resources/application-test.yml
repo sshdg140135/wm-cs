@@ -10,3 +10,11 @@ spring:
     init:
       mode: always
       schema-locations: classpath:test-schema.sql
+
+wmcs:
+  mq:
+    enabled: false
+  outbox:
+    scheduler:
+      # 测试里直接调 OutboxService.pollOnce()，关掉定时器避免与断言竞态
+      enabled: false

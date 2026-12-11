@@ -11,10 +11,10 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M1 配置与知识（S2 切片完成）** |
-| 当前任务 | T1.4（S3 切片：知识库后端 → 前端三页） |
-| 累计进度 | **14 / 52** |
-| 最后更新 | 2026-12-10 |
+| 当前里程碑 | **M1 配置与知识（S3 切片完成）** |
+| 当前任务 | S4 切片（AI 闭环后端，起点 T2.1） |
+| 累计进度 | **21 / 52** |
+| 最后更新 | 2026-12-11 |
 
 ---
 
@@ -101,11 +101,11 @@
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
 | M0 基建 | 9 | 9 | ✅✅✅✅✅✅✅✅✅ | 1–4 |
-| M1 配置与知识 | 12 | 4 | ✅✅✅✅☐☐☐☐☐☐☐☐ | 5–8 |
+| M1 配置与知识 | 12 | 11 | ✅✅✅✅✅✅✅✅✅✅✅☐ | 5–8 |
 | M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
 | M3 用户端 | 10 | 1 | ✅☐☐☐☐☐☐☐☐☐ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **14** | **27%** | |
+| **合计** | **52** | **21** | **40%** | |
 
 ---
 
@@ -146,15 +146,15 @@
 | ✅ | T1.1 | Bot / bot_version：CRUD + 发布 / 回滚 + `snapshot_json` 快照 | 发布后 `current_version_id` 更新；回滚生效 | T0.9 | M |
 | ✅ | T1.2 | Prompt 模板：CRUD（code × scene × locale × version）+ 发布 | 发布后 runtime-config 可读取该版本 | T1.1 | S |
 | ✅ | T1.3 | 工具定义：CRUD + `mock.fault` 故障开关（timeout / error / empty） | 开关切换后 Mock 行为变化 | T1.1 | S |
-| ☐ | T1.4 | 文章：CRUD + 多语言版本（`kb_article_version`）+ 发布 / 回滚 + 同事务写 `outbox_event(kb.published)` | 发布接口返回成功且 outbox 有记录 | T0.9 | M |
-| ☐ | T1.5 | FAQ：CRUD + 多语言问法 / 答案 + 发布 + outbox 事件 | 发布后 outbox 有记录 | T1.4 | S |
-| ☐ | T1.6 | Outbox 轮询（500ms）→ RocketMQ 生产者；Java worker 消费 `kb.events` → 调 Python `/internal/rag/ingest` | 发布文章后 30s 内 Python 收到 ingest 请求 | T0.3, T1.4 | M |
-| ☐ | T1.7 | Python 摄取：解析器（Markdown / HTML / PDF / DOCX → 结构化文本） | 4 种格式样例解析出标题层级 | T0.7 | M |
-| ☐ | T1.8 | Python 切分器（结构感知，512–800 tokens，overlap 80）+ 阿里云 text-embedding-v4 客户端（批量 ≤10、重试） | 单测：切分边界正确；embedding 返回 1024 维（以实测为准） | T0.7 | M |
-| ☐ | T1.9 | Python `POST /internal/rag/ingest`：读 MySQL → 切分 → 向量化 → 写 ES（双索引）+ 删旧版本 + 幂等 | 发布文章后 30s 内 ES 可检索到 chunk | T1.6, T1.7, T1.8 | M |
+| ✅ | T1.4 | 文章：CRUD + 多语言版本（`kb_article_version`）+ 发布 / 回滚 + 同事务写 `outbox_event(kb.published)` | 发布接口返回成功且 outbox 有记录 | T0.9 | M |
+| ✅ | T1.5 | FAQ：CRUD + 多语言问法 / 答案 + 发布 + outbox 事件 | 发布后 outbox 有记录 | T1.4 | S |
+| ✅ | T1.6 | Outbox 轮询（500ms）→ RocketMQ 生产者；Java worker 消费 `kb.events` → 调 Python `/internal/rag/ingest` | 发布文章后 30s 内 Python 收到 ingest 请求 | T0.3, T1.4 | M |
+| ✅ | T1.7 | Python 摄取：解析器（Markdown / HTML / PDF / DOCX → 结构化文本） | 4 种格式样例解析出标题层级 | T0.7 | M |
+| ✅ | T1.8 | Python 切分器（结构感知，512–800 tokens，overlap 80）+ 阿里云 text-embedding-v4 客户端（批量 ≤10、重试） | 单测：切分边界正确；embedding 返回 1024 维（以实测为准） | T0.7 | M |
+| ✅ | T1.9 | Python `POST /internal/rag/ingest`：读 MySQL → 切分 → 向量化 → 写 ES（双索引）+ 删旧版本 + 幂等 | 发布文章后 30s 内 ES 可检索到 chunk | T1.6, T1.7, T1.8 | M |
 | ✅ | T1.10 | 管理后台前端：登录页 + 布局 + 全局配置页（单套配置表单） | 浏览器可登录并修改品牌 / 欢迎语 | T0.9 | M |
 | ✅ | T1.11 | 管理后台前端：Bot 版本页（发布 / 回滚 / diff）+ Prompt 页 + 工具页（含故障开关） | 三页 CRUD 与发布动作可用 | T1.10, T1.1–T1.3 | M |
-| ☐ | T1.12 | 管理后台前端：文章页（编辑 / 导入 / 发布 / 回滚）+ FAQ 页 + 未命中问题页 | 文章发布后列表状态正确 | T1.11, T1.4, T1.5 | M |
+| ✅ | T1.12 | 管理后台前端：文章页（编辑 / 导入 / 发布 / 回滚）+ FAQ 页 + 未命中问题页 | 文章发布后列表状态正确 | T1.11, T1.4, T1.5 | M |
 
 ### M2 AI 闭环（16 项）
 
@@ -223,7 +223,10 @@
 | 2026-12-10 | T1.1 | 完成 | cs-java/cs-server/src/main/java/com/wmcs/server/{bot/Bot,bot/BotVersion,bot/BotMapper,bot/BotVersionMapper,bot/BotDto,bot/BotService,api/admin/BotController}.java, 测试 BotApiIntegrationTest | API：GET /bots、GET/POST /bots/{id}/versions、POST …:publish/…:rollback、GET /bots/{id}/versions:diff。发布语义：冻结 snapshot_json（含 versionId/publishedBy/publishedAt + 全量配置）、同 bot 旧 published 自动归档、current_version_id 指向新版本；回滚把历史 published 版本重新置为 current，快照不可变；从未发布过的版本回滚返回 400。diff 按 flowRef/promptSetRef/modelPolicy/thresholds/tools/handoffRuleSetRef 六字段比较。 |
 | 2026-12-10 | T1.2 | 完成 | …/prompt/{PromptTemplate,PromptTemplateMapper,PromptDto,PromptService}.java, api/admin/PromptController.java, 测试 PromptToolApiIntegrationTest | GET /prompts（可按 code 过滤）、GET /prompts/versions（code×scene×locale）、POST 建草稿（version 自动 +1）、POST /{id}:publish（同组合旧 published 归档）；PromptService.published(...) 供 T2.15 runtime-config 读取。 |
 | 2026-12-10 | T1.3 | 完成 | …/tool/{ToolDefinition,ToolDefinitionMapper,ToolDto,ToolService}.java, api/admin/ToolController.java, migration V2__tool_mock_fault.sql | tool_definition 加 mock_fault 列（enum none/timeout/error/empty，V2 迁移，Flyway 已执行）；GET/POST /tools、PUT /tools/{code}、PUT /tools/{code}/fault 快捷开关；非法故障值 400。Mock 实际行为变化在 T2.13 工具运行时接入。 |
-| 2026-12-10 | T1.11 | 完成 | web-console/src/{App.tsx,layout/AdminLayout.tsx,api/types.ts}, pages/admin/{BotsPage.tsx,PromptsPage.tsx,ToolsPage.tsx}, pages/admin/bots/BotVersionsPanel.tsx, api/openapi-admin.yaml（bots/prompts/tools 段） | 三页接入侧边栏：Bots（版本表 + 新建草稿模态 + 发布/回滚确认 + 勾选两版本 diff 抽屉）、Prompts（按 code 过滤 + 展开预览 + 发布）、Tools（Segmented 故障开关即时生效 + 契约编辑抽屉 + 新建）。浏览器实测完整链路：建草稿 v2 → 发布（v1 归档、current=v2）→ 回滚 v1（v2 归档）→ diff 抽屉逐字段 same/changed；tools 切 timeout 生效并还原；prompts 三行 seed 正常。测试数据已清理（bot_version 回 v1 published）。修复 Modal 三输入框布局（Space.Compact 改为 Row/Col）。CI run 48529876209 全绿（5 job：Java/Python/Web×2/OpenAPI）。 |
+| 2026-12-11 | T1.4/T1.5 | 完成 | cs-java/cs-server/src/main/java/com/wmcs/server/knowledge/{KbArticle,KbArticleVersion,KbArticleMapper,KbArticleVersionMapper,KbArticleDto,KbArticleService,FaqEntry,FaqVariant,FaqAnswer,FaqEntryMapper,FaqVariantMapper,FaqAnswerMapper,FaqDto,FaqService,UnansweredQuestion,UnansweredQuestionMapper,UnansweredQuestionService}.java, api/admin/{KbArticleController,KbFaqController,UnansweredQuestionController}.java, outbox/{OutboxEvent,OutboxEventMapper,EventPublisher,OutboxService,OutboxScheduler,RocketMqEventPublisher,LoggingEventPublisher}.java, 测试 KbArticleApiIntegrationTest/KbFaqApiIntegrationTest/OutboxServiceTest, api/openapi-admin.yaml（kb 段）, cs-java/pom.xml + cs-server/pom.xml（rocketmq-client 5.3.0） | 文章：多语言版本（article×locale version 自增）、发布（reviewed + current_version_id + 同 locale 旧版 stale + 同事务 outbox）、回滚（仅限发布过的版本，否则 400）；FAQ：条目 + 问法（同 locale 可多条）+ 答案（同 locale 唯一，重复 400）整体替换 + 发布 outbox；未命中问题只读列表 + 标记已解决（T1.12 页面用）。列表/详情未发布文章回落显示最近一版标题/语种（实测发现的展示缺陷已修）。 |
+| 2026-12-11 | T1.6 | 完成 | cs-server/src/main/java/com/wmcs/server/worker/{KbEventConsumer,package-info}.java, application.yml（wmcs.mq / wmcs.ai 段）, test-schema.sql（outbox/kb/faq 表）, application-test.yml（mq 关、scheduler 关） | Outbox 500ms 轮询 → RocketMQ → Java 消费者转发 Python ingest（失败 RECONSUME_LATER）。**踩坑 1**：方案写的 topic `kb.events` 含点号，RocketMQ 拒绝（仅允许 `[%\|a-zA-Z0-9_-]`），实际 topic 为 `kb_events`；**踩坑 2**：JDK HttpClient 对明文 HTTP 发 h2c Upgrade 头，uvicorn 报「Invalid HTTP request」，KbEventConsumer 显式钉 HTTP/1.1。E2E 实测：UI 发布 → outbox sent → 3s 内 Python 收到 ingest。 |
+| 2026-12-11 | T1.7/T1.8/T1.9 | 完成 | ai-python/app/ingest/{__init__,parsers,chunker,pipeline,repository}.py, app/embedding/{__init__,aliyun_embedding,dev_embedding,factory}.py, app/retrieval/{__init__,es_client}.py, app/routers/{__init__,rag}.py, app/{main,worker,settings}.py, pyproject.toml（+sqlalchemy/pymysql/httpx/elasticsearch/pypdf/python-docx）, tests/{test_parsers,test_chunker,test_embedding,test_ingest}.py | 解析器 4 格式（md 标题层级/HTML h1-h6 + 表格列表结构/PDF 按页/DOCX Heading 样式）；切分结构感知（章节优先、超长词滑窗 overlap 80、表格整块与超大表按行切带表头、嵌套章节带祖先路径、CJK 按字估算 token）；embedding 客户端批量 ≤10 + 指数退避重试 + 维度校验（dims=1024）；ingest API `X-Internal-Token` 鉴权、确定性 chunk_id 幂等、发布态校验、旧版本先删后写、双索引（kb_chunks / faq_variants）；worker.py 全量重建 CLI。无 DashScope key 时可用 `EMBEDDING_PROVIDER=dev`（确定性伪向量，仅联调）。29 个 Python 测试全过。 |
+| 2026-12-11 | T1.12 | 完成 | web-console/src/pages/admin/{ArticlesPage,FaqPage,UnansweredPage}.tsx, src/{App.tsx,layout/AdminLayout.tsx,api/types.ts}, api/openapi-admin.yaml（kb schemas）, deploy/seed/seed.sql（未命中问题样例） | 侧边栏 Knowledge 子菜单三页：Articles（状态过滤、新建含 Markdown 导入、详情抽屉版本表、发布/回滚、只读查看正文）、FAQ（展开预览问法/答案、多语言问法/答案动态行编辑、新建/编辑/发布）、Unanswered（open/resolved/all 过滤、标记已解决）。浏览器实测：登录、文章列表（含阿语 RTL 标识）、详情、新建文章、UI 发布、FAQ 展开与新建、未命中问题 Resolve 全部正常，console 无报错。验证后测试数据已清理（kb_article 回 1-3，faq 回 1-3，ES 清空）。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -240,6 +243,9 @@
 | 2026-12-10 | 风险 | T0.4 遗留：`make db-seed` 用 `docker exec mysql` 导入，客户端默认字符集 latin1，导致阿语种子（config welcome/quick_replies/privacy_notice、kb_article_version、faq_variant/faq_answer）双重编码损坏。已修：Makefile 显式 `--default-character-set=utf8mb4`；本地库执行 `deploy/seed/fix-mojibake.sql` 原地还原（T1.10 验收时发现）。**其他环境（如已灌过旧 seed 的机器/staging）需同样执行一次修复脚本** | 已解决（本地）；其他环境待执行 |
 | 2026-12-10 | 备注 | jjwt `signWith(key)` 会按密钥长度自动选 HS384；契约（方案 §4）要求 HS256，已在 JwtService 显式 `signWith(key, Jwts.SIG.HS256)` | 已解决 |
 | 2026-12-10 | 备注 | T1.3 的工具故障开关需要独立列，按 DDL 变更流程新增 Flyway `V2__tool_mock_fault.sql`（tool_definition.mock_fault enum），而非塞入 contract_json。T2.13 工具运行时读取该列决定 Mock 行为 | 已执行 |
+| 2026-12-11 | 偏差 | **RocketMQ topic 命名**：方案 §9.5 写 `kb.events`，但 RocketMQ topic 仅允许 `^[%\|a-zA-Z0-9_-]+$`，点号非法。实际使用 `kb_events`（OutboxService.TOPIC_KB / KbEventConsumer.TOPIC_KB）。消息体内 event_type 仍为 `kb.published` 不变 | 已执行（方案文档建议下次修订时同步） |
+| 2026-12-11 | 备注 | **JDK HttpClient h2c 升级**：RestClient 默认 JDK HttpClient 对明文 HTTP 发送 `Upgrade: h2c`，uvicorn 返回 400「Invalid HTTP request」。KbEventConsumer 已用 `JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HTTP_1_1))` 钉 HTTP/1.1。后续 Java→Python 内部调用（T2.x/T3.x）都应复用同一个 RestClient Bean，避免复发 | 已解决（代码内注释） |
+| 2026-12-11 | 备注 | **摄取 embedding 提供方**：无 DashScope key 的环境可设 `EMBEDDING_PROVIDER=dev` 使用确定性伪向量（1024 维，同文本同向量）联通整条链路；生产必须用默认 `dashscope`。text-embedding-v4 实际维度仍待有 key 时核对（T0.5 遗留项） | 已实现 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

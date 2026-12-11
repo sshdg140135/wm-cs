@@ -102,3 +102,94 @@ CREATE TABLE IF NOT EXISTS tool_definition (
   PRIMARY KEY (id),
   UNIQUE (code)
 );
+
+-- M1-T1.4 知识库：文章 / 版本 / chunk 关联
+CREATE TABLE IF NOT EXISTS kb_article (
+  id                 BIGINT       NOT NULL AUTO_INCREMENT,
+  category           VARCHAR(64)  NULL,
+  tags               VARCHAR(2000) NULL,
+  status             VARCHAR(16)  NOT NULL DEFAULT 'draft',
+  current_version_id BIGINT       NULL,
+  created_by         VARCHAR(64)  NOT NULL,
+  created_at         TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at         TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS kb_article_version (
+  id           BIGINT        NOT NULL AUTO_INCREMENT,
+  article_id   BIGINT        NOT NULL,
+  locale       VARCHAR(10)   NOT NULL,
+  title        VARCHAR(256)  NOT NULL,
+  content_md   VARCHAR(20000) NOT NULL,
+  version      INT           NOT NULL,
+  review_state VARCHAR(16)   NOT NULL DEFAULT 'draft',
+  published_at TIMESTAMP(3)  NULL,
+  created_at   TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE (article_id, locale, version)
+);
+
+CREATE TABLE IF NOT EXISTS kb_chunk_index (
+  chunk_id           CHAR(26)  NOT NULL,
+  article_version_id BIGINT    NOT NULL,
+  es_doc_id          VARCHAR(64) NOT NULL,
+  seq                INT       NOT NULL,
+  meta_json          VARCHAR(4000) NOT NULL,
+  created_at         TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (chunk_id)
+);
+
+-- M1-T1.5 FAQ：条目 / 问法 / 答案
+CREATE TABLE IF NOT EXISTS faq_entry (
+  id             BIGINT       NOT NULL AUTO_INCREMENT,
+  category       VARCHAR(64)  NULL,
+  priority       INT          NOT NULL DEFAULT 0,
+  status         VARCHAR(16)  NOT NULL DEFAULT 'draft',
+  effective_from DATE         NULL,
+  effective_to   DATE         NULL,
+  created_at     TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  updated_at     TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS faq_variant (
+  id       BIGINT       NOT NULL AUTO_INCREMENT,
+  faq_id   BIGINT       NOT NULL,
+  locale   VARCHAR(10)  NOT NULL,
+  question VARCHAR(512) NOT NULL,
+  PRIMARY KEY (id)
+);
+
+CREATE TABLE IF NOT EXISTS faq_answer (
+  id        BIGINT       NOT NULL AUTO_INCREMENT,
+  faq_id    BIGINT       NOT NULL,
+  locale    VARCHAR(10)  NOT NULL,
+  answer_md VARCHAR(20000) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE (faq_id, locale)
+);
+
+CREATE TABLE IF NOT EXISTS unanswered_question (
+  id         BIGINT        NOT NULL AUTO_INCREMENT,
+  locale     VARCHAR(10)   NOT NULL,
+  question   VARCHAR(1024) NOT NULL,
+  cluster_id VARCHAR(64)   NULL,
+  resolved   TINYINT       NOT NULL DEFAULT 0,
+  created_at TIMESTAMP(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id)
+);
+
+-- M1-T1.6 事务性发件箱
+CREATE TABLE IF NOT EXISTS outbox_event (
+  id             BIGINT       NOT NULL AUTO_INCREMENT,
+  aggregate_type VARCHAR(32)  NOT NULL,
+  aggregate_id   VARCHAR(64)  NOT NULL,
+  event_type     VARCHAR(64)  NOT NULL,
+  payload_json   VARCHAR(4000) NOT NULL,
+  status         VARCHAR(16)  NOT NULL DEFAULT 'pending',
+  retry_count    TINYINT      NOT NULL DEFAULT 0,
+  created_at     TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  published_at   TIMESTAMP(3) NULL,
+  PRIMARY KEY (id)
+);

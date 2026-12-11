@@ -15,6 +15,9 @@ tags:
   - name: bots
   - name: prompts
   - name: tools
+  - name: kb-articles
+  - name: kb-faq
+  - name: kb-unanswered
 paths:
   /api/admin/v1/auth/login:
     post:
@@ -602,6 +605,363 @@ paths:
           $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/articles:
+    get:
+      tags: [kb-articles]
+      summary: 列出文章（可按状态过滤；不含 versions 明细）
+      operationId: listKbArticles
+      parameters:
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, published, archived]
+      responses:
+        '200':
+          description: 文章列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/KbArticle'
+    post:
+      tags: [kb-articles]
+      summary: 新建文章（附第一个语言版本，草稿）
+      operationId: createKbArticle
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KbArticleDraft'
+      responses:
+        '200':
+          description: 新文章（含版本列表）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/KbArticle'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/admin/v1/kb/articles/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [kb-articles]
+      summary: 文章详情（含全部语言版本）
+      operationId: getKbArticle
+      responses:
+        '200':
+          description: 文章详情
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/KbArticle'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/articles/{id}/versions:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    post:
+      tags: [kb-articles]
+      summary: 追加某语言的新版本（version 按 article×locale 自增）
+      operationId: addKbArticleVersion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KbArticleVersionDraft'
+      responses:
+        '200':
+          description: 新版本
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/KbArticleVersion'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/articles/{id}/versions/{versionId}:publish:
+    post:
+      tags: [kb-articles]
+      summary: 发布文章版本（同事务写 outbox kb.published；同 locale 旧版本标 stale）
+      operationId: publishKbArticle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 发布后的文章
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/KbArticle'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/articles/{id}/versions/{versionId}:rollback:
+    post:
+      tags: [kb-articles]
+      summary: 回滚到某历史已发布版本（内容不可变，重新发布）
+      operationId: rollbackKbArticle
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: versionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 回滚后的文章
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/KbArticle'
+        '400':
+          description: 目标版本从未发布过（CS-REQ-400）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiResponse'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/faq:
+    get:
+      tags: [kb-faq]
+      summary: 列出 FAQ（含问法与答案）
+      operationId: listFaq
+      responses:
+        '200':
+          description: FAQ 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/FaqEntry'
+    post:
+      tags: [kb-faq]
+      summary: 新建 FAQ（条目 + 问法 + 答案整体保存，草稿）
+      operationId: createFaq
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqDraft'
+      responses:
+        '200':
+          description: 新 FAQ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FaqEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+  /api/admin/v1/kb/faq/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+          format: int64
+    get:
+      tags: [kb-faq]
+      summary: FAQ 详情
+      operationId: getFaq
+      responses:
+        '200':
+          description: FAQ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FaqEntry'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [kb-faq]
+      summary: 更新 FAQ（问法/答案整体替换）
+      operationId: updateFaq
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqDraft'
+      responses:
+        '200':
+          description: 更新后 FAQ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FaqEntry'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/faq/{id}:publish:
+    post:
+      tags: [kb-faq]
+      summary: 发布 FAQ（同事务写 outbox kb.published）
+      operationId: publishFaq
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 已发布 FAQ
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/FaqEntry'
+        '404':
+          $ref: '#/components/responses/NotFound'
+  /api/admin/v1/kb/unanswered:
+    get:
+      tags: [kb-unanswered]
+      summary: 未命中问题列表（可按 resolved 过滤）
+      operationId: listUnanswered
+      parameters:
+        - name: resolved
+          in: query
+          schema:
+            type: boolean
+      responses:
+        '200':
+          description: 列表
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/UnansweredQuestion'
+  /api/admin/v1/kb/unanswered/{id}:resolve:
+    post:
+      tags: [kb-unanswered]
+      summary: 标记未命中问题已解决
+      operationId: resolveUnanswered
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: 更新后条目
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/UnansweredQuestion'
+        '404':
+          $ref: '#/components/responses/NotFound'
 components:
   securitySchemes:
     bearerAuth:
@@ -857,6 +1217,176 @@ components:
           type: string
           enum: [none, timeout, error, empty]
           default: none
+    KbArticleVersionDraft:
+      type: object
+      required: [locale, title, contentMd]
+      properties:
+        locale:
+          type: string
+          example: en_US
+        title:
+          type: string
+        contentMd:
+          type: string
+          description: Markdown 正文
+    KbArticleVersion:
+      type: object
+      required: [id, articleId, locale, title, contentMd, version, reviewState]
+      properties:
+        id:
+          type: integer
+          format: int64
+        articleId:
+          type: integer
+          format: int64
+        locale:
+          type: string
+        title:
+          type: string
+        contentMd:
+          type: string
+        version:
+          type: integer
+        reviewState:
+          type: string
+          enum: [draft, reviewed, stale]
+        publishedAt:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+    KbArticleDraft:
+      allOf:
+        - $ref: '#/components/schemas/KbArticleVersionDraft'
+        - type: object
+          properties:
+            category:
+              type: string
+              example: customs
+            tags:
+              type: array
+              items:
+                type: string
+    KbArticle:
+      type: object
+      required: [id, tags, status, versions]
+      properties:
+        id:
+          type: integer
+          format: int64
+        category:
+          type: string
+          nullable: true
+        tags:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [draft, published, archived]
+        currentVersionId:
+          type: integer
+          format: int64
+          nullable: true
+        currentVersion:
+          type: integer
+          nullable: true
+        locale:
+          type: string
+          nullable: true
+          description: 当前发布版本的语种
+        title:
+          type: string
+          nullable: true
+        createdBy:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+        versions:
+          type: array
+          description: 列表接口返回空数组；详情/发布返回全部版本
+          items:
+            $ref: '#/components/schemas/KbArticleVersion'
+    FaqVariant:
+      type: object
+      required: [locale, question]
+      properties:
+        locale:
+          type: string
+        question:
+          type: string
+    FaqAnswer:
+      type: object
+      required: [locale, answerMd]
+      properties:
+        locale:
+          type: string
+        answerMd:
+          type: string
+    FaqDraft:
+      type: object
+      required: [variants, answers]
+      properties:
+        category:
+          type: string
+        priority:
+          type: integer
+          default: 0
+        effectiveFrom:
+          type: string
+          format: date
+          nullable: true
+        effectiveTo:
+          type: string
+          format: date
+          nullable: true
+        variants:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/FaqVariant'
+        answers:
+          type: array
+          minItems: 1
+          description: 同一 locale 只能一条答案（400 校验）
+          items:
+            $ref: '#/components/schemas/FaqAnswer'
+    FaqEntry:
+      allOf:
+        - $ref: '#/components/schemas/FaqDraft'
+        - type: object
+          required: [id, status]
+          properties:
+            id:
+              type: integer
+              format: int64
+            status:
+              type: string
+              enum: [draft, published, archived]
+            createdAt:
+              type: string
+            updatedAt:
+              type: string
+    UnansweredQuestion:
+      type: object
+      required: [id, locale, question, resolved]
+      properties:
+        id:
+          type: integer
+          format: int64
+        locale:
+          type: string
+        question:
+          type: string
+        clusterId:
+          type: string
+          nullable: true
+        resolved:
+          type: boolean
+        createdAt:
+          type: string
   responses:
     BadRequest:
       description: 请求不合法（CS-REQ-400）

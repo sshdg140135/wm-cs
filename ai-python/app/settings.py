@@ -29,6 +29,13 @@ class Settings(BaseSettings):
     aliyun_embedding_model: str = "text-embedding-v4"
     aliyun_rerank_model: str = "qwen3.7-text-rerank"
 
+    # DashScope 原生 API：api key 鉴权（Bearer）；base_url 含地域端点
+    dashscope_api_key: str = ""
+    dashscope_base_url: str = "https://dashscope.aliyuncs.com"
+    embedding_dims: int = 1024
+    # dashscope（生产默认）| dev（无 key 联调用的确定性伪向量，禁止用于生产）
+    embedding_provider: str = "dashscope"
+
     internal_token: str = "dev-internal-token"
     java_base_url: str = "http://localhost:8080"
 
