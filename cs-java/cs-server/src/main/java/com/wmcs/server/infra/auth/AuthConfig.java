@@ -14,9 +14,12 @@ import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 public class AuthConfig implements WebMvcConfigurer {
 
   private final AdminAuthInterceptor adminAuthInterceptor;
+  private final InternalAuthInterceptor internalAuthInterceptor;
 
-  public AuthConfig(AdminAuthInterceptor adminAuthInterceptor) {
+  public AuthConfig(
+      AdminAuthInterceptor adminAuthInterceptor, InternalAuthInterceptor internalAuthInterceptor) {
     this.adminAuthInterceptor = adminAuthInterceptor;
+    this.internalAuthInterceptor = internalAuthInterceptor;
   }
 
   @Bean
@@ -30,5 +33,7 @@ public class AuthConfig implements WebMvcConfigurer {
         .addInterceptor(adminAuthInterceptor)
         .addPathPatterns("/api/admin/**")
         .excludePathPatterns("/api/admin/v1/auth/login");
+    // 服务间内部接口（工具运行时 / runtime-config，T2.13 / T2.15）
+    registry.addInterceptor(internalAuthInterceptor).addPathPatterns("/internal/**");
   }
 }

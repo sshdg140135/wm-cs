@@ -1,7 +1,9 @@
-"""内部接口：知识摄取（M1-T1.9）。
+"""内部接口：知识摄取（M1-T1.9）与检索（M2-T2.4 / T2.6）。
 
-POST /internal/rag/ingest  {type: article|faq, id, versionId?} —— Java worker 消费 kb.events 后调用,
-幂等；鉴权走 X-Internal-Token（方案 §4 内部鉴权）。
+POST /internal/rag/ingest {type, id, versionId?} —— Java worker 消费 kb_events 后调用，幂等；
+POST /internal/rag/query   {query, locale, topK} —— 混合检索（RRF）；
+POST /internal/rag/faq-match {query, locale} —— FAQ 直答/引导；
+鉴权走 X-Internal-Token（方案 §4 内部鉴权）。
 """
 
 from __future__ import annotations
@@ -20,6 +22,8 @@ router = APIRouter(prefix="/internal/rag", tags=["internal"])
 
 # 测试可替换的依赖容器（同模块属性 _deps）
 _deps: Any = None
+# 检索依赖容器（T2.4/T2.6）：retriever + faq_matcher
+_retrieval_deps: Any = None
 
 
 def require_internal_token(
@@ -50,3 +54,46 @@ def ingest(req: IngestRequest) -> dict[str, Any]:
     else:
         result = pipeline.ingest_faq(req.id)
     return {"type": req.type, "id": req.id, **result}
+
+
+class QueryRequest(BaseModel):
+    query: str = Field(min_length=1)
+    locale: str = "en_US"
+    topK: int = Field(default=20, gt=0, le=100)
+
+
+class FaqMatchRequest(BaseModel):
+    query: str = Field(min_length=1)
+    locale: str = "en_US"
+
+
+def _retrieval() -> Any:
+    if _retrieval_deps is None:
+        raise HTTPException(status_code=503, detail="retrieval dependencies not configured")
+    return _retrieval_deps
+
+
+@router.post("/query", dependencies=[Depends(require_internal_token)])
+def query(req: QueryRequest) -> dict[str, Any]:
+    """混合检索（T2.4）：返回片段（含来源 title / section_path / articleId）。"""
+    deps = _retrieval()
+    chunks = deps.retriever.search(req.query, locale=req.locale, top_n=req.topK)
+    return {"locale": req.locale, "chunks": chunks}
+
+
+@router.post("/faq-match", dependencies=[Depends(require_internal_token)])
+def faq_match(req: FaqMatchRequest) -> dict[str, Any]:
+    """FAQ 匹配（T2.6）：direct 直答 / suggest 引导 / miss。"""
+    deps = _retrieval()
+    result = deps.faq_matcher.match(req.query, req.locale)
+    return {
+        "decision": result.decision,
+        "faqId": result.faq_id,
+        "answerMd": result.answer_md,
+        "locale": result.locale,
+        "score": result.score,
+        "suggestions": [
+            {"faqId": s.faq_id, "question": s.question, "score": s.score}
+            for s in result.suggestions
+        ],
+    }

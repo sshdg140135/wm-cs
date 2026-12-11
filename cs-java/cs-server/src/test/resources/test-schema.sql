@@ -193,3 +193,14 @@ CREATE TABLE IF NOT EXISTS outbox_event (
   published_at   TIMESTAMP(3) NULL,
   PRIMARY KEY (id)
 );
+
+-- M2-T2.13 工具运行时种子（Mock 语料固定，见方案 §7.5）
+INSERT INTO tool_definition (code, contract_json, mode, mock_fault, status)
+SELECT 'track_shipment', '{"input":{"type":"object","required":["tracking_no"]}}', 'mock', 'none', 1
+WHERE NOT EXISTS (SELECT 1 FROM tool_definition WHERE code = 'track_shipment');
+INSERT INTO tool_definition (code, contract_json, mode, mock_fault, status)
+SELECT 'estimate_delivery', '{"input":{"type":"object","required":["tracking_no"]}}', 'mock', 'none', 1
+WHERE NOT EXISTS (SELECT 1 FROM tool_definition WHERE code = 'estimate_delivery');
+INSERT INTO tool_definition (code, contract_json, mode, mock_fault, status)
+SELECT 'list_exceptions', '{"input":{"type":"object"}}', 'mock', 'none', 1
+WHERE NOT EXISTS (SELECT 1 FROM tool_definition WHERE code = 'list_exceptions');

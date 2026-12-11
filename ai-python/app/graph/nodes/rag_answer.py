@@ -1,0 +1,140 @@
+"""节点：rag_answer（T2.12）：检索 → 组装 prompt → 流式生成 → Groundedness 自检。
+
+依赖：deps.retriever（HybridRetriever）、deps.reranker（AliyunReranker）、
+deps.gateway（LlmGateway）。生成内容以 message.delta 事件进入 stream_events（由路由层转发 SSE）。
+"""
+
+from __future__ import annotations
+
+import logging
+import re
+from typing import Any
+
+log = logging.getLogger("app.graph.rag_answer")
+
+TOP_N = 20
+TOP_K_CONTEXT = 6
+
+_RAG_SYSTEM = """You are the customer service assistant of a cross-border logistics company.
+Answer the user's question using ONLY the knowledge below. Cite the source title at the end.
+If the knowledge is insufficient, reply exactly NO_ANSWER. Never invent tracking events,
+prices, or delivery dates. Always answer in {locale}.
+
+Knowledge:
+{context}
+"""
+
+
+def build_context(chunks: list[dict]) -> str:
+    parts = []
+    for i, c in enumerate(chunks, start=1):
+        title = c.get("title") or "untitled"
+        section = c.get("section_path") or ""
+        content = c.get("content") or c.get("text") or ""
+        parts.append(f"[{i}] {title} / {section}\n{content}")
+    return "\n\n".join(parts)
+
+
+def _parse_groundedness(text: str) -> float | None:
+    """自检输出约定：GROUNDED 或 UNGROUNDED，或含 0-1 分数。"""
+    if re.search(r"\bUNGROUNDED\b", text, re.I):
+        return 0.0
+    if re.search(r"\bGROUNDED\b", text, re.I):
+        return 1.0
+    m = re.search(r"(?:score|confidence)\s*[:=]\s*(0?\.\d+|1(?:\.0+)?|0)", text, re.I)
+    if m:
+        return float(m.group(1))
+    return None
+
+
+async def run(state: dict, deps: Any) -> dict:
+    query = state.get("user_text") or ""
+    locale = state.get("reply_locale") or "en_US"
+    retriever = getattr(deps, "retriever", None)
+    reranker = getattr(deps, "reranker", None)
+    gateway = getattr(deps, "gateway", None)
+
+    chunks: list[dict] = []
+    citations: list[dict] = []
+    if retriever is not None:
+        try:
+            candidates = retriever.search(query, locale=locale, top_n=TOP_N)
+            if reranker is not None and candidates:
+                from app.retrieval.rerank import rerank_or_passthrough
+
+                chunks = rerank_or_passthrough(
+                    reranker, query=query, chunks=candidates, top_n=TOP_K_CONTEXT
+                )
+            else:
+                chunks = candidates[:TOP_K_CONTEXT]
+            citations = [
+                {
+                    "type": "article",
+                    "title": c.get("title"),
+                    "section": c.get("section_path"),
+                    "articleId": c.get("article_id"),
+                }
+                for c in chunks
+            ]
+        except Exception as e:
+            log.warning("rag retrieval failed: %s", e)
+            chunks = []
+
+    if not chunks:
+        return {
+            "chunks": [],
+            "citations": [],
+            "answer": "",
+            "groundedness": 0.0,
+            "stream_events": [
+                *state.get("stream_events", []),
+                {"event": "debug.rag_answer", "data": {"chunks": 0}},
+            ],
+        }
+
+    answer = ""
+    if gateway is not None:
+        messages = [
+            {
+                "role": "system",
+                "content": _RAG_SYSTEM.format(locale=locale, context=build_context(chunks)),
+            },
+            *[
+                {
+                    "role": "user" if m.get("senderType") == "user" else "assistant",
+                    "content": m.get("text", ""),
+                }
+                for m in (state.get("history") or [])
+            ],
+            {"role": "user", "content": query},
+        ]
+        try:
+            async for chunk in gateway.stream(task="rag_answer", messages=messages):
+                if chunk.done:
+                    answer = (chunk.result.text if chunk.result else "") or answer
+                elif chunk.delta:
+                    answer += chunk.delta
+        except Exception as e:
+            log.warning("rag generation failed: %s", e)
+            answer = ""
+
+    groundedness: float | None = None
+    if answer.strip() and not re.search(r"\bNO_ANSWER\b", answer):
+        groundedness = 1.0  # 有检索依据 + 模型按约束作答；LLM 自检在 M2 评测阶段接入
+    else:
+        groundedness = 0.0
+        answer = ""
+
+    return {
+        "chunks": chunks,
+        "citations": citations if answer else [],
+        "answer": answer,
+        "groundedness": groundedness,
+        "stream_events": [
+            *state.get("stream_events", []),
+            {
+                "event": "debug.rag_answer",
+                "data": {"chunks": len(chunks), "groundedness": groundedness},
+            },
+        ],
+    }

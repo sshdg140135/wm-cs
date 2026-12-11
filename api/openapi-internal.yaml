@@ -1,0 +1,365 @@
+openapi: 3.0.3
+info:
+  title: wm-cs Internal API（Java ↔ Python）
+  description: |
+    服务间内部契约（M2 起编写）。全部接口要求请求头 `X-Internal-Token`（与服务端 `INTERNAL_TOKEN` 一致），缺失或不匹配返回 401。
+    - Java 提供：工具运行时、Bot 版本运行时配置
+    - Python 提供：知识摄取、混合检索、FAQ 匹配、机器人回合（SSE）
+    - 内部接口**不使用**管理端统一响应体 `{code,message,traceId,data}`；各接口 schema 即契约
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+    description: Java（cs-server）
+  - url: http://localhost:8000
+    description: Python（ai 服务）
+tags:
+  - name: tools
+  - name: runtime-config
+  - name: rag
+  - name: ai
+security:
+  - internalToken: []
+paths:
+  /internal/tools/{code}:invoke:
+    post:
+      operationId: invokeTool
+      tags: [tools]
+      summary: 工具运行时（Java）
+      description: |
+        按 tool_definition 的 mode（mock/real）与 mock_fault（none/timeout/error/empty）执行。
+        MVP 仅实现 mock 模式：固定运单语料 UAE1000000001（在途）/ 0002（清关滞留）/ 0003（派送失败）/ 0004（已签收）/ 0005（丢件），其他返回 TOOL_NOT_FOUND。
+      parameters:
+        - name: code
+          in: path
+          required: true
+          schema:
+            type: string
+            enum: [track_shipment, estimate_delivery, list_exceptions]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ToolInvokeRequest'
+      responses:
+        '200':
+          description: 调用完成（业务失败也返回 200，见 ok 字段）
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ToolInvokeResponse'
+        '401':
+          description: 内部 token 缺失或错误
+  /internal/bots/versions/{botVersionId}/runtime-config:
+    get:
+      operationId: getRuntimeConfig
+      tags: [runtime-config]
+      summary: Bot 版本运行时配置（Java）
+      description: |
+        聚合 bot_version 行（thresholds / tools / modelPolicy）+ 已发布 Prompt（system / rag_answer / translate，locale 精确优先、`*` 兜底）+ 全局 brand / timezone。
+        Python 侧按 (botVersionId, locale) 缓存 TTL 5min，配置变更最迟 5 分钟生效。
+      parameters:
+        - name: botVersionId
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+        - name: locale
+          in: query
+          required: false
+          schema:
+            type: string
+            default: en_US
+      responses:
+        '200':
+          description: 运行时配置
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RuntimeConfig'
+        '401':
+          description: 内部 token 缺失或错误
+        '404':
+          description: 版本不存在
+  /internal/rag/ingest:
+    post:
+      operationId: ingestKnowledge
+      tags: [rag]
+      summary: 知识摄取（Python，幂等）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestRequest'
+      responses:
+        '200':
+          description: 摄取结果（chunk 数等）
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+        '401':
+          description: 内部 token 缺失或错误
+  /internal/rag/query:
+    post:
+      operationId: ragQuery
+      tags: [rag]
+      summary: 混合检索（Python，kNN+BM25 → RRF）
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RagQueryRequest'
+      responses:
+        '200':
+          description: 检索片段
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RagQueryResponse'
+        '401':
+          description: 内部 token 缺失或错误
+        '503':
+          description: 检索依赖未配置
+  /internal/rag/faq-match:
+    post:
+      operationId: faqMatch
+      tags: [rag]
+      summary: FAQ 匹配（Python）
+      description: top-1 ≥ 0.86 直答（direct）；[0.72, 0.86) 返回引导问法（suggest）；其余 miss。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FaqMatchRequest'
+      responses:
+        '200':
+          description: 匹配结果
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FaqMatchResponse'
+        '401':
+          description: 内部 token 缺失或错误
+  /internal/ai/respond:
+    post:
+      operationId: respond
+      tags: [ai]
+      summary: 机器人回合（Python，SSE）
+      description: |
+        单轮执行 LangGraph 并流式返回。事件词汇：message.started / message.delta / tool.step / citation / message.completed / error。
+        `message.completed` 携带 reply / locale / intent / citations / slots / handoff（MVP 恒 null）。
+        以 SSE（`text/event-stream`）响应。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RespondRequest'
+      responses:
+        '200':
+          description: SSE 事件流
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          description: 内部 token 缺失或错误
+components:
+  securitySchemes:
+    internalToken:
+      type: apiKey
+      in: header
+      name: X-Internal-Token
+  schemas:
+    ToolInvokeRequest:
+      type: object
+      properties:
+        conversationId:
+          type: string
+        params:
+          type: object
+          additionalProperties: true
+    ToolInvokeResponse:
+      type: object
+      required: [ok]
+      properties:
+        ok:
+          type: boolean
+        data:
+          type: object
+          additionalProperties: true
+        errorCode:
+          type: string
+          description: ok=false 时存在，如 TOOL_NOT_FOUND / TOOL_TIMEOUT / TOOL_ERROR / TOOL_DISABLED
+    RuntimeConfig:
+      type: object
+      required: [botVersionId, locale, thresholds, tools, modelPolicy, prompts, timezone]
+      properties:
+        botVersionId:
+          type: integer
+          format: int64
+        locale:
+          type: string
+        thresholds:
+          type: object
+          additionalProperties: true
+        tools:
+          type: array
+          items:
+            type: object
+            additionalProperties: true
+        modelPolicy:
+          type: object
+          additionalProperties: true
+        prompts:
+          type: object
+          description: 场景 → 已发布文案（system / rag_answer / translate）
+          additionalProperties:
+            type: string
+        brand:
+          type: object
+          additionalProperties: true
+        timezone:
+          type: string
+    IngestRequest:
+      type: object
+      required: [type, id]
+      properties:
+        type:
+          type: string
+          enum: [article, faq]
+        id:
+          type: integer
+          format: int64
+        versionId:
+          type: integer
+          format: int64
+          nullable: true
+    RagQueryRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        locale:
+          type: string
+          default: en_US
+        topK:
+          type: integer
+          default: 20
+          maximum: 100
+    RagQueryResponse:
+      type: object
+      required: [locale, chunks]
+      properties:
+        locale:
+          type: string
+        chunks:
+          type: array
+          items:
+            $ref: '#/components/schemas/RagChunk'
+    RagChunk:
+      type: object
+      properties:
+        chunk_id:
+          type: string
+        title:
+          type: string
+        section_path:
+          type: string
+        content:
+          type: string
+        article_id:
+          type: integer
+          format: int64
+        locale:
+          type: string
+        score:
+          type: number
+    FaqMatchRequest:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+        locale:
+          type: string
+          default: en_US
+    FaqMatchResponse:
+      type: object
+      required: [decision, score, suggestions]
+      properties:
+        decision:
+          type: string
+          enum: [direct, suggest, miss]
+        faqId:
+          type: string
+          nullable: true
+        answerMd:
+          type: string
+          nullable: true
+        locale:
+          type: string
+          nullable: true
+        score:
+          type: number
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FaqSuggestion'
+    FaqSuggestion:
+      type: object
+      properties:
+        faqId:
+          type: string
+        question:
+          type: string
+        score:
+          type: number
+    RespondRequest:
+      type: object
+      required: [conversationId, message]
+      properties:
+        conversationId:
+          type: string
+        botVersionId:
+          type: integer
+          format: int64
+          default: 0
+        replyLocale:
+          type: string
+          default: en_US
+        supportedLocales:
+          type: array
+          items:
+            type: string
+          default: [en_US, ar_SA]
+        message:
+          type: object
+          required: [text]
+          properties:
+            type:
+              type: string
+              default: text
+            text:
+              type: string
+        history:
+          type: array
+          items:
+            type: object
+            properties:
+              senderType:
+                type: string
+              text:
+                type: string
+        slots:
+          type: object
+          additionalProperties: true
+        traceId:
+          type: string

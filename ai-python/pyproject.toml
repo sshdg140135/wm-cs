@@ -7,10 +7,13 @@ dependencies = [
     "elasticsearch>=8.15,<9",
     "fastapi>=0.115",
     "httpx>=0.28",
+    "langgraph>=0.2",
+    "openai>=1.60",
     "pydantic-settings>=2.7",
     "pymysql>=1.1",
     "pypdf>=7.3.1",
     "python-docx>=1.2.0",
+    "redis>=5.0",
     "sqlalchemy>=2.0",
     "uvicorn[standard]>=0.34",
 ]
@@ -19,6 +22,7 @@ dependencies = [
 dev = [
     "httpx>=0.28",
     "pytest>=8.3",
+    "pytest-asyncio>=0.24",
     "ruff>=0.9",
 ]
 
@@ -37,3 +41,5 @@ allowed-confusables = ["（", "）", "，", "：", "；", "。"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

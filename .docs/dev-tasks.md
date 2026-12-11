@@ -11,9 +11,9 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M1 配置与知识（S3 切片完成）** |
-| 当前任务 | S4 切片（AI 闭环后端，起点 T2.1） |
-| 累计进度 | **21 / 52** |
+| 当前里程碑 | **M2 AI 闭环（S4 切片完成）** |
+| 当前任务 | S5 切片（用户端闭环，起点 T3.1） |
+| 累计进度 | **37 / 52** |
 | 最后更新 | 2026-12-11 |
 
 ---
@@ -160,22 +160,22 @@
 
 | 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
-| ☐ | T2.1 | LLM 网关：OpenAI provider + 档位路由（small / medium / large）+ 重试 1 次 + 降级模型 | 单测：主模型失败自动切降级 | T0.7 | M |
-| ☐ | T2.2 | `llm_call_log` 落库（Python 直写 MySQL）+ 成本计算（MODEL_PRICE 表） | 每次调用产生一条日志含 tokens / cost | T2.1 | S |
-| ☐ | T2.3 | 翻译任务 `task=translate` + 译文缓存（Redis，sha256(text+locale)，TTL 7d） | 相同文本二次翻译命中缓存 | T2.1 | S |
-| ☐ | T2.4 | 检索服务：ES kNN top-40 + BM25 top-40 → RRF 融合 | 单测：RRF 排序正确；接口返回片段含来源 | T0.5 | M |
-| ☐ | T2.5 | 阿里云 qwen3.7-text-rerank 客户端：top-20 重排取 top-6；超时降级为 RRF 顺序 | 重排后结果顺序变化可验证；超时走降级 | T2.4 | S |
-| ☐ | T2.6 | FAQ 匹配接口 `POST /internal/rag/faq-match`：top-1 ≥ 0.86 直答；[0.72, 0.86) 返回引导项 | 三类阈值行为单测通过 | T2.4 | S |
-| ☐ | T2.7 | LangGraph 骨架：`BotState`、`build_graph`、全部节点空实现、`POST /internal/ai/respond` SSE 输出（delta / done） | 端到端返回固定回复的流式响应 | T0.7 | M |
-| ☐ | T2.8 | 节点 `ingest`：语言识别（规则 + 小模型）+ PII 标记（运单号正则） | 单测：en / ar 输入识别正确 | T2.7 | S |
-| ☐ | T2.9 | 节点 `guard_input`：提示注入 / 辱骂规则 + 小模型分类；命中走安全话术 | 注入样例被拦截 | T2.8 | S |
-| ☐ | T2.10 | 节点 `understand`：结构化输出（intent / entities / sentiment），解析失败重试 1 次降级为 `other` | 单测：schema 校验与降级路径 | T2.8 | M |
-| ☐ | T2.11 | 节点 `router` + `faq_fast`：规则路由 + FAQ 直答（不经过生成模型） | FAQ 命中路径不产生生成调用 | T2.6, T2.10 | S |
-| ☐ | T2.12 | 节点 `rag_answer`：检索 → 组装 prompt → 流式生成 → Groundedness 自检 | 带引用回答跑通；低分走 `no_answer` | T2.5, T2.11 | M |
-| ☐ | T2.13 | Java 工具运行时 `POST /internal/tools/{code}:invoke` + 3 个 Mock 工具（查件 / 时效 / 异常）+ 故障注入；Python `tool_subgraph` 节点 | 三个 Mock 运单号场景返回正确；故障开关触发降级 | T1.3, T2.10 | M |
-| ☐ | T2.14 | 节点 `smalltalk` / `no_answer` / `handoff`（短路）/ `postprocess`（语言校验 + 翻译）/ `guard_output` | 各分支单测通过；输出语种与 `reply_locale` 一致 | T2.3, T2.12 | M |
-| ☐ | T2.15 | `GET /internal/bots/versions/{id}/runtime-config`（Java）+ Python 侧缓存（TTL 5min） | 配置变更 5min 内生效 | T1.2 | S |
-| ☐ | T2.16 | 黄金集 20 条（en_US / ar_SA 各 10）+ 评测脚本 `pytest tests/eval` | 脚本可跑出通过率报告 | T2.14 | S |
+| ✅ | T2.1 | LLM 网关：OpenAI provider + 档位路由（small / medium / large）+ 重试 1 次 + 降级模型 | 单测：主模型失败自动切降级 | T0.7 | M |
+| ✅ | T2.2 | `llm_call_log` 落库（Python 直写 MySQL）+ 成本计算（MODEL_PRICE 表） | 每次调用产生一条日志含 tokens / cost | T2.1 | S |
+| ✅ | T2.3 | 翻译任务 `task=translate` + 译文缓存（Redis，sha256(text+locale)，TTL 7d） | 相同文本二次翻译命中缓存 | T2.1 | S |
+| ✅ | T2.4 | 检索服务：ES kNN top-40 + BM25 top-40 → RRF 融合 | 单测：RRF 排序正确；接口返回片段含来源 | T0.5 | M |
+| ✅ | T2.5 | 阿里云 qwen3.7-text-rerank 客户端：top-20 重排取 top-6；超时降级为 RRF 顺序 | 重排后结果顺序变化可验证；超时走降级 | T2.4 | S |
+| ✅ | T2.6 | FAQ 匹配接口 `POST /internal/rag/faq-match`：top-1 ≥ 0.86 直答；[0.72, 0.86) 返回引导项 | 三类阈值行为单测通过 | T2.4 | S |
+| ✅ | T2.7 | LangGraph 骨架：`BotState`、`build_graph`、全部节点空实现、`POST /internal/ai/respond` SSE 输出（delta / done） | 端到端返回固定回复的流式响应 | T0.7 | M |
+| ✅ | T2.8 | 节点 `ingest`：语言识别（规则 + 小模型）+ PII 标记（运单号正则） | 单测：en / ar 输入识别正确 | T2.7 | S |
+| ✅ | T2.9 | 节点 `guard_input`：提示注入 / 辱骂规则 + 小模型分类；命中走安全话术 | 注入样例被拦截 | T2.8 | S |
+| ✅ | T2.10 | 节点 `understand`：结构化输出（intent / entities / sentiment），解析失败重试 1 次降级为 `other` | 单测：schema 校验与降级路径 | T2.8 | M |
+| ✅ | T2.11 | 节点 `router` + `faq_fast`：规则路由 + FAQ 直答（不经过生成模型） | FAQ 命中路径不产生生成调用 | T2.6, T2.10 | S |
+| ✅ | T2.12 | 节点 `rag_answer`：检索 → 组装 prompt → 流式生成 → Groundedness 自检 | 带引用回答跑通；低分走 `no_answer` | T2.5, T2.11 | M |
+| ✅ | T2.13 | Java 工具运行时 `POST /internal/tools/{code}:invoke` + 3 个 Mock 工具（查件 / 时效 / 异常）+ 故障注入；Python `tool_subgraph` 节点 | 三个 Mock 运单号场景返回正确；故障开关触发降级 | T1.3, T2.10 | M |
+| ✅ | T2.14 | 节点 `smalltalk` / `no_answer` / `handoff`（短路）/ `postprocess`（语言校验 + 翻译）/ `guard_output` | 各分支单测通过；输出语种与 `reply_locale` 一致 | T2.3, T2.12 | M |
+| ✅ | T2.15 | `GET /internal/bots/versions/{id}/runtime-config`（Java）+ Python 侧缓存（TTL 5min） | 配置变更 5min 内生效 | T1.2 | S |
+| ✅ | T2.16 | 黄金集 20 条（en_US / ar_SA 各 10）+ 评测脚本 `pytest tests/eval` | 脚本可跑出通过率报告 | T2.14 | S |
 
 ### M3 用户端（10 项）
 
@@ -228,6 +228,23 @@
 | 2026-12-11 | T1.7/T1.8/T1.9 | 完成 | ai-python/app/ingest/{__init__,parsers,chunker,pipeline,repository}.py, app/embedding/{__init__,aliyun_embedding,dev_embedding,factory}.py, app/retrieval/{__init__,es_client}.py, app/routers/{__init__,rag}.py, app/{main,worker,settings}.py, pyproject.toml（+sqlalchemy/pymysql/httpx/elasticsearch/pypdf/python-docx）, tests/{test_parsers,test_chunker,test_embedding,test_ingest}.py | 解析器 4 格式（md 标题层级/HTML h1-h6 + 表格列表结构/PDF 按页/DOCX Heading 样式）；切分结构感知（章节优先、超长词滑窗 overlap 80、表格整块与超大表按行切带表头、嵌套章节带祖先路径、CJK 按字估算 token）；embedding 客户端批量 ≤10 + 指数退避重试 + 维度校验（dims=1024）；ingest API `X-Internal-Token` 鉴权、确定性 chunk_id 幂等、发布态校验、旧版本先删后写、双索引（kb_chunks / faq_variants）；worker.py 全量重建 CLI。无 DashScope key 时可用 `EMBEDDING_PROVIDER=dev`（确定性伪向量，仅联调）。29 个 Python 测试全过。 |
 | 2026-12-11 | T1.12 | 完成 | web-console/src/pages/admin/{ArticlesPage,FaqPage,UnansweredPage}.tsx, src/{App.tsx,layout/AdminLayout.tsx,api/types.ts}, api/openapi-admin.yaml（kb schemas）, deploy/seed/seed.sql（未命中问题样例） | 侧边栏 Knowledge 子菜单三页：Articles（状态过滤、新建含 Markdown 导入、详情抽屉版本表、发布/回滚、只读查看正文）、FAQ（展开预览问法/答案、多语言问法/答案动态行编辑、新建/编辑/发布）、Unanswered（open/resolved/all 过滤、标记已解决）。浏览器实测：登录、文章列表（含阿语 RTL 标识）、详情、新建文章、UI 发布、FAQ 展开与新建、未命中问题 Resolve 全部正常，console 无报错。验证后测试数据已清理（kb_article 回 1-3，faq 回 1-3，ES 清空）。CI run 48710654159 全绿（5 job：Java/Python/Web×2/OpenAPI）。 |
 
+| 2026-12-11 | T2.1 | 完成 | ai-python/app/llm/{__init__,gateway,cost,log_writer,observer}.py, app/llm/providers/{__init__,base,openai}.py, tests/{test_llm_gateway,test_llm_log,test_llm_observer}.py | 网关按 task 选档（TASK_TIER：intent/guard/translate→small，rag_answer/tool_answer→large，handoff_summary→medium），主模型失败重试 1 次（可配退避）后切 fallback 模型；stream 仅首字节前重试/降级避免混流；ProviderError 统一封装 OpenAI 错误。 |
+| 2026-12-11 | T2.2 | 完成 | ai-python/app/llm/{cost,log_writer,observer}.py, app/llm/gateway.py（CallObserver）, tests/test_llm_log.py, tests/test_llm_observer.py | MODEL_PRICE 表（gpt-4.1/4.1-mini/4.1-nano/5-mini/4o）估算 cost_usd；LlmCallLogWriter 直写 MySQL llm_call_log（fire-and-forget，DB 故障仅告警）；网关经 CallObserver 通知，LogWritingObserver 用 contextvar 取 trace_id/conversation_id（respond 路由每回合 bind），成功/降级/最终失败都落一条。 |
+| 2026-12-11 | T2.3 | 完成 | ai-python/app/translate/{__init__,service}.py, tests/test_translate.py | translate 任务走 small 档；缓存 key=sha256(text+target_locale)，TTL 7d；二次调用命中缓存不再调 LLM；Redis 故障降级为直调。 |
+| 2026-12-11 | T2.4 | 完成 | ai-python/app/retrieval/{hybrid,es_client}.py（knn/bm25 读）, app/routers/rag.py（/query）, tests/{test_retrieval,test_rag_endpoints}.py | kNN top-40 + BM25 top-40 → RRF(k=60) 融合去重；同 locale ×1.05 加权；单路故障降级另一路；POST /internal/rag/query 返回片段含 title/section_path/articleId。 |
+| 2026-12-11 | T2.5 | 完成 | ai-python/app/retrieval/rerank.py, tests/test_rerank.py | qwen3.7-text-rerank 客户端（DashScope 原生 text-rerank 端点），top-20 重排取 top-6；超时/5xx/解析失败走 rerank_or_passthrough 回 RRF 原序。 |
+| 2026-12-11 | T2.6 | 完成 | ai-python/app/retrieval/faq.py, app/routers/rag.py（/faq-match）, tests/{test_faq_match,test_rag_endpoints}.py | top-1 ≥0.86 direct（返回答案，不生成）；[0.72,0.86) suggest（最多 3 条引导）；其余 miss；locale 过滤 + published 过滤；POST /internal/rag/faq-match。 |
+| 2026-12-11 | T2.7 | 完成 | ai-python/app/graph/{__init__,state,build}.py, app/graph/nodes/{__init__,ingest,guard_input,understand,route_node,faq_fast,rag_answer,tool_subgraph,smalltalk,no_answer,handoff_node,postprocess,guard_output}.py, app/routers/respond.py, app/main.py（图依赖装配）, tests/test_graph_skeleton.py | BotState TypedDict + 12 节点图（条件边：guard 拦截→postprocess；groundedness 低→no_answer）；POST /internal/ai/respond SSE（message.started/delta/tool.step/citation/completed/error），debug.* 事件不外发。修复：lambda 包装协程不被 LangGraph 识别，改为显式 async/sync wrapper。 |
+| 2026-12-11 | T2.8 | 完成 | tests/test_node_ingest.py | 规则语言识别（阿语字符>拉丁→ar_SA；空文本回落 supported[0]）；运单号正则提取进 entities；手机号脱敏为 [PHONE]。 |
+| 2026-12-11 | T2.9 | 完成 | tests/test_node_guard_input.py | 注入/辱骂规则命中 → pass_=False + 对应语种安全话术；规则未命中正常放行。 |
+| 2026-12-11 | T2.10 | 完成 | tests/test_node_understand.py | 规则快路（问候/人工/寒暄）零 LLM 调用；LLM JSON 提取、未知 intent→other、sentiment 钳制 [-1,1]；解析失败重试 1 次后降级 other。 |
+| 2026-12-11 | T2.11 | 完成 | tests/test_node_router_faq.py, app/graph/nodes/route_node.py（接入 faq_matcher） | 纯规则路由（handoff>faq>tool>smalltalk>rag），tool 需 tracking_no 否则走 rag；router 内调用 FaqMatcher 填 faq_hit/suggestions；faq_fast 直答不产生生成调用（计数网关验证 calls==0），语种不同走翻译。 |
+| 2026-12-11 | T2.12 | 完成 | tests/test_node_rag_answer.py | 检索 top-20 → rerank top-6 → 带来源 prompt → 流式生成；NO_ANSWER/空检索/生成失败 → groundedness 0 → no_answer；有据回答 groundedness 1.0 并带 citations；低分条件边验证。 |
+| 2026-12-11 | T2.13 | 完成 | cs-java/cs-server/src/main/java/com/wmcs/server/tool/ToolRuntime.java, api/internal/InternalToolController.java, infra/auth/{InternalAuthInterceptor,AuthConfig}.java, tests/api/internal/InternalApiIntegrationTest.java, test-schema.sql（工具种子）, ai-python/app/java_client.py, tests/test_node_tool.py | 5 个固定 Mock 运单（0001 在途/0002 清关滞留/0003 派送失败/0004 已签收/0005 丢件，其他 not_found）；mock_fault none/timeout/error/empty 四档生效；X-Internal-Token 拦截 /internal/**；Python tool_subgraph 重试 1 次失败降级 no_answer，成功由大模型解释、失败直述 JSON。 |
+| 2026-12-11 | T2.14 | 完成 | tests/test_node_branches.py | smalltalk 模型回复/模板兜底；no_answer 双语模板+猜你想问；handoff MVP 短路（handoff=None）；postprocess 语种不符翻译、运单号部分脱敏（首4+尾2）；guard_output 软化承诺话术（guarantee→expect）+ 仅在有据回答（rag grounded / tool）上追加免责声明（幂等）。修复：免责声明原先无条件追加到问候/兜底话术，已按 route+groundedness 收窄。 |
+| 2026-12-11 | T2.15 | 完成 | cs-java/.../bot/RuntimeConfigService.java, api/internal/InternalBotConfigController.java, tests/InternalApiIntegrationTest.java（runtimeConfig 用例）, ai-python/app/runtime_config.py, app/routers/respond.py（装配）, tests/test_runtime_config.py | GET /internal/bots/versions/{id}/runtime-config?locale= 聚合 thresholds/tools/modelPolicy + prompts（按 prompt_set_ref 取 published，精确 locale 优先 '*' 兜底）+ brand/timezone；Python RuntimeConfigCache TTL 300s（stale-if-error、按 (version,locale) 键），respond 每回合读取。 |
+| 2026-12-11 | T2.16 | 完成 | ai-python/tests/eval/test_golden_set.py, tests/eval/cases/core.jsonl | 黄金集 20 条（en_US/ar_SA 各 10，覆盖查件/时效/清关/禁运/运费/问候/转人工/无答案/注入/寒暄）；pytest tests/eval 参数化跑全图，断言输出语种=reply_locale、must_contain 命中、handoff 语义；确定性 Fake 依赖不触网，通过率报告 100%（22 passed）。 |
+
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
 
@@ -246,6 +263,11 @@
 | 2026-12-11 | 偏差 | **RocketMQ topic 命名**：方案 §9.5 写 `kb.events`，但 RocketMQ topic 仅允许 `^[%\|a-zA-Z0-9_-]+$`，点号非法。实际使用 `kb_events`（OutboxService.TOPIC_KB / KbEventConsumer.TOPIC_KB）。消息体内 event_type 仍为 `kb.published` 不变 | 已执行（方案文档建议下次修订时同步） |
 | 2026-12-11 | 备注 | **JDK HttpClient h2c 升级**：RestClient 默认 JDK HttpClient 对明文 HTTP 发送 `Upgrade: h2c`，uvicorn 返回 400「Invalid HTTP request」。KbEventConsumer 已用 `JdkClientHttpRequestFactory(HttpClient.newBuilder().version(HTTP_1_1))` 钉 HTTP/1.1。后续 Java→Python 内部调用（T2.x/T3.x）都应复用同一个 RestClient Bean，避免复发 | 已解决（代码内注释） |
 | 2026-12-11 | 备注 | **摄取 embedding 提供方**：无 DashScope key 的环境可设 `EMBEDDING_PROVIDER=dev` 使用确定性伪向量（1024 维，同文本同向量）联通整条链路；生产必须用默认 `dashscope`。text-embedding-v4 实际维度仍待有 key 时核对（T0.5 遗留项） | 已实现 |
+
+| 2026-12-11 | 备注 | **T2.7 LangGraph 节点包装**：`add_node(name, lambda s: node.run(s, deps))` 对 async 节点会返回协程对象导致 InvalidUpdateError；build.py 改为显式 `_sync`/`_async` 包装函数。后续新增节点必须用对应包装。 | 已解决 |
+| 2026-12-11 | 备注 | **T2.13 内部接口不走统一响应体**：`/internal/tools/{code}:invoke` 按方案 §7.5 契约返回 `{ok, data} / {ok:false, errorCode}`，`/internal/bots/.../runtime-config` 返回裸 JSON；两者均不包 ApiResponse（跨语言内部协议）。鉴权由 InternalAuthInterceptor 拦 `/internal/**`（X-Internal-Token）。 | 已执行 |
+| 2026-12-11 | 偏差 | **Groundedness 自检为占位**：T2.12 当前以「是否有检索片段 + 模型未输出 NO_ANSWER」二元判定 groundedness（1.0/0.0），未接 LLM 自检；design.md §7.3 的评分式自检留待评测阶段（T2.16 黄金集结构已预留 `assert.groundedness_min`）。 | 待后续任务 |
+| 2026-12-11 | 备注 | **进程内 FAQ 匹配**：T2.11 的 router 直接调用 FaqMatcher（同进程），未走 HTTP `/internal/rag/faq-match`；该 HTTP 接口仍按 T2.6 提供，供 Java 侧或其他调用方使用。 | 已实现 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

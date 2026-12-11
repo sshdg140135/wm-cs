@@ -1,4 +1,4 @@
-"""ES 读写客户端（M1-T1.9）：双索引（kb_chunks / faq_variants 别名）+ bulk/删除/refresh。"""
+"""ES 读写客户端：双索引（kb_chunks / faq_variants 别名）+ 摄取写与检索读（M1-T1.9 / M2-T2.4）。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,18 @@ log = logging.getLogger("app.retrieval.es")
 
 KB_ALIAS = "kb_chunks"
 FAQ_ALIAS = "faq_variants"
+
+
+def _filter_clauses(filters: dict[str, Any]) -> list[dict]:
+    clauses: list[dict] = []
+    for key, value in filters.items():
+        if value is None:
+            continue
+        if isinstance(value, list):
+            clauses.append({"terms": {key: value}})
+        else:
+            clauses.append({"term": {key: value}})
+    return clauses
 
 
 class EsClient:
@@ -44,6 +56,64 @@ class EsClient:
 
     def refresh(self, index: str) -> None:
         self._es.indices.refresh(index=index)
+
+    # ---------- 检索读（M2-T2.4） ----------
+
+    def knn_search(self, index: str, vector: list[float], k: int, filters: dict) -> list[dict]:
+        """kNN 近邻召回（filter 语义按方案 §6.2：published + 生效时间覆盖当下）。"""
+        resp = self._es.search(
+            index=index,
+            size=k,
+            knn={
+                "field": "embedding",
+                "query_vector": vector,
+                "k": k,
+                "num_candidates": max(k * 2, 100),
+                "filter": _filter_clauses(filters),
+            },
+            source_excludes=["embedding"],
+        )
+        return resp["hits"]["hits"]
+
+    def bm25_search(self, index: str, query: str, k: int, filters: dict) -> list[dict]:
+        resp = self._es.search(
+            index=index,
+            size=k,
+            query={
+                "bool": {
+                    "must": [
+                        {
+                            "multi_match": {
+                                "query": query,
+                                "fields": ["title^2", "content", "section_path"],
+                            }
+                        }
+                    ],
+                    "filter": _filter_clauses(filters),
+                }
+            },
+            source_excludes=["embedding"],
+        )
+        return resp["hits"]["hits"]
+
+    def faq_knn_search(self, vector: list[float], locale: str, k: int) -> list[dict]:
+        """FAQ 问法匹配（M2-T2.6）：同 locale + published。"""
+        resp = self._es.search(
+            index=FAQ_ALIAS,
+            size=k,
+            knn={
+                "field": "embedding",
+                "query_vector": vector,
+                "k": k,
+                "num_candidates": max(k * 5, 50),
+                "filter": [
+                    {"term": {"status": "published"}},
+                    {"term": {"locale": locale}},
+                ],
+            },
+            source_excludes=["embedding"],
+        )
+        return resp["hits"]["hits"]
 
     def close(self) -> None:
         self._es.close()

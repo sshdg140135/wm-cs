@@ -39,6 +39,11 @@ class Settings(BaseSettings):
     internal_token: str = "dev-internal-token"
     java_base_url: str = "http://localhost:8080"
 
+    def new_trace_id(self) -> str:
+        import uuid
+
+        return uuid.uuid4().hex
+
 
 @lru_cache
 def get_settings() -> Settings:

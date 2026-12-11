@@ -29,9 +29,64 @@ def _build_ingest_pipeline() -> object:
     )
 
 
+def _build_graph_deps() -> object:
+    """装配对话图依赖（T2.7）：节点内部对依赖缺失/故障逐级降级，装配失败仅告警。"""
+    from types import SimpleNamespace
+
+    from sqlalchemy import create_engine
+
+    from app.cache import RedisCache
+    from app.embedding.factory import build_embedding
+    from app.java_client import JavaRuntimeConfigClient, JavaToolClient
+    from app.llm.gateway import LlmGateway, Tier
+    from app.llm.log_writer import LlmCallLogWriter
+    from app.llm.observer import LogWritingObserver
+    from app.llm.providers.openai import OpenAiProvider
+    from app.retrieval.es_client import EsClient
+    from app.retrieval.faq import FaqMatcher
+    from app.retrieval.hybrid import HybridRetriever
+    from app.retrieval.rerank import AliyunReranker
+    from app.runtime_config import RuntimeConfigCache
+    from app.translate.service import TranslationService
+
+    # llm_call_log（T2.2）：Python 直写 MySQL；引擎懒连接，DB 故障由 writer 吞掉
+    engine = create_engine(settings.mysql_dsn, pool_pre_ping=True)
+    log_writer = LlmCallLogWriter(conn_factory=engine.begin)
+
+    gateway = LlmGateway(
+        provider=OpenAiProvider(api_key=settings.openai_api_key, base_url=settings.openai_base_url),
+        models={
+            Tier.SMALL: settings.openai_model_small,
+            Tier.MEDIUM: settings.openai_model_medium,
+            Tier.LARGE: settings.openai_model_large,
+            Tier.FALLBACK: settings.openai_model_fallback,
+        },
+        observer=LogWritingObserver(writer=log_writer),
+    )
+    embedding = build_embedding(settings)
+    es = EsClient(settings.es_url)
+    runtime_config_client = JavaRuntimeConfigClient(
+        base_url=settings.java_base_url, internal_token=settings.internal_token
+    )
+
+    return SimpleNamespace(
+        gateway=gateway,
+        retriever=HybridRetriever(es=es, embedding=embedding),
+        faq_matcher=FaqMatcher(es=es, embedding=embedding),
+        reranker=AliyunReranker(
+            api_key=settings.dashscope_api_key, base_url=settings.dashscope_base_url
+        ),
+        translator=TranslationService(gateway=gateway, cache=RedisCache(settings.redis_url)),
+        tool_client=JavaToolClient(
+            base_url=settings.java_base_url, internal_token=settings.internal_token
+        ),
+        runtime_config_cache=RuntimeConfigCache(client=runtime_config_client),
+    )
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> Iterator[None]:
-    from app.routers import rag
+    from app.routers import rag, respond
 
     try:
         rag._deps = _build_ingest_pipeline()
@@ -39,6 +94,18 @@ async def lifespan(_: FastAPI) -> Iterator[None]:
     except Exception as exc:
         rag._deps = None
         log.warning("ingest pipeline unavailable: %s", exc)
+    try:
+        respond._deps = _build_graph_deps()
+        log.info("graph deps ready")
+    except Exception as exc:
+        respond._deps = None
+        log.warning("graph deps unavailable: %s", exc)
+    try:
+        # 检索接口复用图依赖里的 retriever / faq_matcher（T2.4 / T2.6）
+        rag._retrieval_deps = respond._deps
+    except Exception as exc:
+        rag._retrieval_deps = None
+        log.warning("retrieval deps unavailable: %s", exc)
     log.info("ai platform started env=%s", settings.env)
     yield
 
@@ -46,9 +113,10 @@ async def lifespan(_: FastAPI) -> Iterator[None]:
 app = FastAPI(title=settings.app_name, version="0.1.0", lifespan=lifespan)
 app.add_middleware(TraceIdMiddleware)
 
-from app.routers import rag  # noqa: E402 - 路由依赖 settings 初始化
+from app.routers import rag, respond  # noqa: E402 - 路由依赖 settings 初始化
 
 app.include_router(rag.router)
+app.include_router(respond.router)
 
 
 @app.get("/healthz")
