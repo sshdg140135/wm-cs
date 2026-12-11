@@ -67,6 +67,11 @@
       <groupId>com.github.ben-manes.caffeine</groupId>
       <artifactId>caffeine</artifactId>
     </dependency>
+    <!-- T3.1 匿名会话 token（Redis 7d；无 Redis 环境回退内存实现） -->
+    <dependency>
+      <groupId>org.springframework.boot</groupId>
+      <artifactId>spring-boot-starter-data-redis</artifactId>
+    </dependency>
     <!-- T1.6 知识发布事件：Outbox → RocketMQ → Python ingest -->
     <dependency>
       <groupId>org.apache.rocketmq</groupId>

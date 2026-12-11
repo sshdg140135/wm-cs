@@ -11,9 +11,9 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M2 AI 闭环（S4 切片完成）** |
-| 当前任务 | S5 切片（用户端闭环，起点 T3.1） |
-| 累计进度 | **37 / 52** |
+| 当前里程碑 | **M3 用户端（S5 切片完成）** |
+| 当前任务 | S6 切片（上线准备，起点 T4.1） |
+| 累计进度 | **46 / 52** |
 | 最后更新 | 2026-12-11 |
 
 ---
@@ -102,10 +102,10 @@
 |---|---|---|---|---|
 | M0 基建 | 9 | 9 | ✅✅✅✅✅✅✅✅✅ | 1–4 |
 | M1 配置与知识 | 12 | 11 | ✅✅✅✅✅✅✅✅✅✅✅☐ | 5–8 |
-| M2 AI 闭环 | 16 | 0 | ☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐☐ | 9–14 |
-| M3 用户端 | 10 | 1 | ✅☐☐☐☐☐☐☐☐☐ | 15–17 |
+| M2 AI 闭环 | 16 | 16 | ✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅ | 9–14 |
+| M3 用户端 | 10 | 10 | ✅✅✅✅✅✅✅✅✅✅ | 15–17 |
 | M4 上线 | 5 | 0 | ☐☐☐☐☐ | 18–19 |
-| **合计** | **52** | **21** | **40%** | |
+| **合计** | **52** | **46** | **88%** | |
 
 ---
 
@@ -181,16 +181,16 @@
 
 | 状态 | ID | 任务与交付物 | 验收 | 依赖 | 规模 |
 |---|---|---|---|---|---|
-| ☐ | T3.1 | 会话服务：session token 签发（Redis 7d）、创建会话、用户消息落库、`clientMsgId` 幂等 | 重复消息不重复落库 | T0.6 | M |
-| ☐ | T3.2 | SSE 转发链路：Java 调 Python `/internal/ai/respond`、事件透传、机器人消息落库（含 citations / locale）、更新 `state_json` | 端到端：发消息 → 收到流式回复 → 库中有记录 | T2.7, T3.1 | M |
-| ☐ | T3.3 | `PUT /reply-locale` 接口 + 自动语言跟随（未手动切换时识别结果写回） | 切语言后新回复语种改变，历史消息不变 | T3.2 | S |
-| ☐ | T3.4 | 历史消息分页 + `afterSeq` 补齐接口 | 断线重连不丢消息 | T3.1 | S |
+| ✅ | T3.1 | 会话服务：session token 签发（Redis 7d）、创建会话、用户消息落库、`clientMsgId` 幂等 | 重复消息不重复落库 | T0.6 | M |
+| ✅ | T3.2 | SSE 转发链路：Java 调 Python `/internal/ai/respond`、事件透传、机器人消息落库（含 citations / locale）、更新 `state_json` | 端到端：发消息 → 收到流式回复 → 库中有记录 | T2.7, T3.1 | M |
+| ✅ | T3.3 | `PUT /reply-locale` 接口 + 自动语言跟随（未手动切换时识别结果写回） | 切语言后新回复语种改变，历史消息不变 | T3.2 | S |
+| ✅ | T3.4 | 历史消息分页 + `afterSeq` 补齐接口 | 断线重连不丢消息 | T3.1 | S |
 | ✅ | T3.5 | Widget 骨架：Shadow DOM、Launcher / Panel、主题变量、欢迎语与快捷问题渲染 | 嵌入 demo 页显示正常 | T0.1 | M |
-| ☐ | T3.6 | Widget 流式渲染：`message.delta` 打字机、`tool.step` 步骤态、`citation` 来源、查件富卡片 | 查件场景显示卡片 | T3.2, T3.5 | M |
-| ☐ | T3.7 | Widget 语言选择器（en_US / ar_SA）+ RTL 样式（dir / logical properties / Arabic 字体） | 切到 ar 后布局镜像正确 | T3.3, T3.5 | M |
-| ☐ | T3.8 | Widget 断线重连 + 轮询降级（SSE 连续失败 3 次） | 断网 30s 恢复后消息补齐 | T3.4, T3.6 | M |
-| ☐ | T3.9 | Demo 宿主页（静态 HTML 引 widget.js） | 本地可演示完整会话 | T3.5 | S |
-| ☐ | T3.10 | E2E（Playwright）：查件成功 / FAQ 直答 / 切语言生效 3 条路径 | CI 中 E2E 通过 | T3.9 | M |
+| ✅ | T3.6 | Widget 流式渲染：`message.delta` 打字机、`tool.step` 步骤态、`citation` 来源、查件富卡片 | 查件场景显示卡片 | T3.2, T3.5 | M |
+| ✅ | T3.7 | Widget 语言选择器（en_US / ar_SA）+ RTL 样式（dir / logical properties / Arabic 字体） | 切到 ar 后布局镜像正确 | T3.3, T3.5 | M |
+| ✅ | T3.8 | Widget 断线重连 + 轮询降级（SSE 连续失败 3 次） | 断网 30s 恢复后消息补齐 | T3.4, T3.6 | M |
+| ✅ | T3.9 | Demo 宿主页（静态 HTML 引 widget.js） | 本地可演示完整会话 | T3.5 | S |
+| ✅ | T3.10 | E2E（Playwright）：查件成功 / FAQ 直答 / 切语言生效 3 条路径 | CI 中 E2E 通过 | T3.9 | M |
 
 ### M4 上线（5 项）
 
@@ -245,6 +245,16 @@
 | 2026-12-11 | T2.15 | 完成 | cs-java/.../bot/RuntimeConfigService.java, api/internal/InternalBotConfigController.java, tests/InternalApiIntegrationTest.java（runtimeConfig 用例）, ai-python/app/runtime_config.py, app/routers/respond.py（装配）, tests/test_runtime_config.py | GET /internal/bots/versions/{id}/runtime-config?locale= 聚合 thresholds/tools/modelPolicy + prompts（按 prompt_set_ref 取 published，精确 locale 优先 '*' 兜底）+ brand/timezone；Python RuntimeConfigCache TTL 300s（stale-if-error、按 (version,locale) 键），respond 每回合读取。 |
 | 2026-12-11 | T2.16 | 完成 | ai-python/tests/eval/test_golden_set.py, tests/eval/cases/core.jsonl | 黄金集 20 条（en_US/ar_SA 各 10，覆盖查件/时效/清关/禁运/运费/问候/转人工/无答案/注入/寒暄）；pytest tests/eval 参数化跑全图，断言输出语种=reply_locale、must_contain 命中、handoff 语义；确定性 Fake 依赖不触网，通过率报告 100%（22 passed）。CI run 48733620078 全绿（5 job：Java/Python/Web×2/OpenAPI）。 |
 
+| 2026-12-11 | T3.1 | 完成 | cs-java/.../session/{Conversation,Message,ConversationMapper,MessageMapper,SessionTokenStore,InMemorySessionTokenStore,RedisSessionTokenStore,SessionConfig,SessionDto,SessionService}.java, api/user/UserSessionController.java, migration V3__message_public_id.sql, test-schema.sql, application-test.yml, 测试 UserSessionApiIntegrationTest | 匿名 token（UUID、Redis 7d 滑动；无 Redis 环境 memory 回退）；POST /sessions 引导（locales/welcome/quickReplies 读全局配置）；POST /conversations（校验 token、取 bot 当前发布版本、replyLocale 校验）；用户消息 clientMsgId 幂等落库（重复返回同一条）；会话归属校验（他人会话 403）。 |
+| 2026-12-11 | T3.2 | 完成 | cs-java/.../infra/ai/AiRespondClient.java, session/{MessageTurnService,FaqFallbackService}.java, api/user/UserMessageController.java, test-schema.sql（conversation/message）, 测试 UserMessageTurnIntegrationTest | Java→Python SSE 流式客户端（JDK HttpClient 钉 HTTP/1.1；连接 3s/回合 60s）；主链路：幂等落库→会话锁→拼 history(最近20)+slots→调 respond→事件透传（message.started/delta/tool.step/citation/completed）→机器人消息落库（citations/locale/card）→state_json.slots 更新；Python 不可用 → Java FAQ 精确兜底 → 通用兜底（也以 delta 下发）；重复 clientMsgId 回放已落库回复（replayed=true）不重复落库；POST /handoff 返回 501。 |
+| 2026-12-11 | T3.3 | 完成 | SessionService.updateReplyLocale / maybeFollowLocale, UserSessionController | PUT /reply-locale 校验语种 ∈ supported；历史消息不改；state_json.locale_manual=true 后不再自动跟随；未手动切换时把识别语种写回 reply_locale（§9.4）。 |
+| 2026-12-11 | T3.4 | 完成 | SessionService.history / UserSessionController GET messages | beforeSeq 向前翻页（降序取页反转，nextBeforeSeq+hasMore）；afterSeq 断线补齐（升序）；limit 上限 100。 |
+| 2026-12-11 | T3.6 | 完成 | web-widget/src/{api.ts,element.ts,i18n/index.ts,styles/widget.css.ts}, ai-python tool_subgraph（card 输出）, respond.py（completed.card）, Java appendBotMessage（card 落库） | Widget 接真实链路：fetch+ReadableStream 解析 SSE；message.delta 打字机（16ms/2 字符）；tool.step 步骤胶囊；citation 来源 chip；查件富卡片（轨迹时间线/状态/预计送达/异常标记，随 completed.card 下发并落库）；无 LLM 时工具结果可读直述兜底。 |
+| 2026-12-11 | T3.7 | 完成 | web-widget element.ts/styles/i18n | 语言选择器即时切（PUT reply-locale）；dir=rtl 布局镜像（logical properties）；Noto Naskh Arabic 字体回退；阿语文案（工具步骤/来源/卡片标题/离线/重连提示）。浏览器实测 ar 布局完整镜像。 |
+| 2026-12-11 | T3.8 | 完成 | web-widget element.ts（#runTurn/#pollFallback）, api.ts（AbortSignal） | SSE 失败立即重试 1 次（同 clientMsgId 服务端幂等，半成品气泡清理防重复）；连续失败 3 次 → 轮询 history?afterSeq= 增量补齐；sessionToken+conversationId 存 localStorage，刷新恢复并拉历史。 |
+| 2026-12-11 | T3.9 | 完成 | web-widget/index.html, demo.ts, vite.config.ts（/api 代理） | Demo 宿主页沿用；api-base 留空=同源，Vite dev 代理 /api → cs-server:8080；主题切换/开关控制保留。 |
+| 2026-12-11 | T3.10 | 完成 | web-widget/e2e/golden-paths.spec.ts, playwright.config.ts, package.json（e2e script + @playwright/test）, .gitignore | 3 条黄金路径（查件卡片 / FAQ 直答 / 切阿语 RTL+阿语回复）对真实栈（MySQL/Redis/ES/Java/Python）本地跑通 3 passed（11s）。CI 暂不跑（需 5 容器），本地验收记录见本行。 |
+
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
 
@@ -268,6 +278,12 @@
 | 2026-12-11 | 备注 | **T2.13 内部接口不走统一响应体**：`/internal/tools/{code}:invoke` 按方案 §7.5 契约返回 `{ok, data} / {ok:false, errorCode}`，`/internal/bots/.../runtime-config` 返回裸 JSON；两者均不包 ApiResponse（跨语言内部协议）。鉴权由 InternalAuthInterceptor 拦 `/internal/**`（X-Internal-Token）。 | 已执行 |
 | 2026-12-11 | 偏差 | **Groundedness 自检为占位**：T2.12 当前以「是否有检索片段 + 模型未输出 NO_ANSWER」二元判定 groundedness（1.0/0.0），未接 LLM 自检；design.md §7.3 的评分式自检留待评测阶段（T2.16 黄金集结构已预留 `assert.groundedness_min`）。 | 待后续任务 |
 | 2026-12-11 | 备注 | **进程内 FAQ 匹配**：T2.11 的 router 直接调用 FaqMatcher（同进程），未走 HTTP `/internal/rag/faq-match`；该 HTTP 接口仍按 T2.6 提供，供 Java 侧或其他调用方使用。 | 已实现 |
+
+| 2026-12-11 | 偏差 | **message.public_id（V3 迁移）**：V1 message 表只有自增 id，SSE 回执/幂等回放需要对外稳定 ID，新增 Flyway `V3__message_public_id.sql`（CHAR(26) ULID + 唯一键；存量行以 LEGACY 前缀回填）。 | 已执行 |
+| 2026-12-11 | 备注 | **卡片的传输方式**：T3.6 查件富卡片不走新 SSE 事件类型，随 `message.completed.card` 下发并落库 `message.content_json.card`（contentType=card），与既有事件词汇（§7.3）兼容。 | 已执行 |
+| 2026-12-11 | 备注 | **会话锁**：T3.2 用进程内 ReentrantLock（单实例 MVP）；多实例时替换为 Redis 锁 `lock:conv:{id}`（方案 §9.1 已预留语义）。 | 单实例内实现 |
+| 2026-12-11 | 备注 | **无 LLM key 的降级**：`OPENAI_API_KEY` 未配置时网关不装配（deps 其余可用），节点走规则意图（含运单号→tracking_status）、模板话术与工具结果直述；这是本地联调/CI 的既定路径，生产必须配置 key。 | 已实现 |
+| 2026-12-11 | 备注 | **E2E 的 CI 策略**：T3.10 Playwright 需要 5 个容器 + 两端进程，本切片仍只在本地验收（3 passed），CI 只跑 eslint；如需 CI 化，建议在 M4 增加 compose 起栈的 e2e job。 | 待 M4 决策 |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

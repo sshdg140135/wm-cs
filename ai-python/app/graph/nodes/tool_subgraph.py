@@ -18,6 +18,26 @@ in {locale}. Be precise and do not invent facts beyond the tool data. For except
 explain the likely cause and 2-3 actionable next steps. Keep it concise.
 """
 
+_DESCRIBE = {
+    "en_US": "Status: {status}. Estimated delivery: {eta}.",
+    "ar_SA": "الحالة: {status}. التسليم المتوقع: {eta}.",
+}
+
+
+def _describe(result: dict[str, Any], locale: str) -> str:
+    import json
+
+    if not isinstance(result, dict):
+        return json.dumps(result, ensure_ascii=False, default=str)
+    status = result.get("status") or result.get("statusCode") or ""
+    if result.get("minDays") is not None:
+        text = f"{result.get('minDays')}-{result.get('maxDays')} days"
+        return f"Estimated delivery: {text}." if locale != "ar_SA" else f"التسليم المتوقع: {text}."
+    if not status:
+        return json.dumps(result, ensure_ascii=False, default=str)
+    template = _DESCRIBE.get(locale, _DESCRIBE["en_US"])
+    return template.format(status=status, eta=result.get("estimatedDelivery") or "—")
+
 
 async def run(state: dict, deps: Any) -> dict:
     intent = state.get("intent") or ""
@@ -59,9 +79,9 @@ async def run(state: dict, deps: Any) -> dict:
         }
 
     answer = ""
-    if gateway is not None:
-        import json
+    import json
 
+    if gateway is not None:
         messages = [
             {"role": "system", "content": _TOOL_SYSTEM.format(locale=locale)},
             {
@@ -75,12 +95,28 @@ async def run(state: dict, deps: Any) -> dict:
             answer = chat_result.text
         except Exception as e:
             log.warning("tool answer generation failed: %s", e)
-            answer = json.dumps(result, ensure_ascii=False, default=str)
+    if not answer:
+        # 无 LLM（本地联调）或生成失败：用工具结果直述兜底（附状态与预计送达）
+        answer = _describe(result, locale)
+
+    # 查件富卡片（T3.6）：结构化结果随 message.completed.card 下发，Widget 渲染轨迹时间线
+    card: dict[str, Any] | None = None
+    if tool_code == "track_shipment" and isinstance(result, dict) and result.get("statusCode"):
+        card = {
+            "type": "tracking",
+            "trackingNo": result.get("trackingNo") or tracking_no,
+            "statusCode": result.get("statusCode"),
+            "status": result.get("status"),
+            "estimatedDelivery": result.get("estimatedDelivery"),
+            "events": result.get("events") or [],
+            "exception": result.get("exception"),
+        }
 
     return {
         "tool_calls": tool_calls,
         "answer": answer,
         "citations": [{"type": "tool", "name": tool_code}],
+        "card": card,
         "stream_events": [
             *state.get("stream_events", []),
             {"event": "tool.step", "data": {"name": tool_code, "status": "done"}},

@@ -9,6 +9,15 @@ export interface WidgetStrings {
   languageLabel: string;
   quickRepliesHeading: string;
   quickReplies: string[];
+  /** M3-T3.6/T3.8 新增 */
+  toolStep: string;
+  sources: string;
+  reconnecting: string;
+  offline: string;
+  errorGeneric: string;
+  /** 查件卡片（T3.6） */
+  trackingTitle: string;
+  estimatedDelivery: string;
 }
 
 export const RTL_LOCALES: ReadonlySet<Locale> = new Set<Locale>(['ar_SA']);
@@ -23,6 +32,13 @@ export const I18N: Record<Locale, WidgetStrings> = {
     languageLabel: 'Language',
     quickRepliesHeading: 'Quick replies',
     quickReplies: ['Track my shipment', 'Delivery time', 'Shipping restrictions'],
+    toolStep: 'Checking',
+    sources: 'Sources',
+    reconnecting: 'Connection lost — syncing your messages…',
+    offline: 'You seem to be offline. Please check your connection and try again.',
+    errorGeneric: 'Something went wrong. Please try again.',
+    trackingTitle: 'Shipment',
+    estimatedDelivery: 'Estimated delivery',
   },
   ar_SA: {
     title: 'الدعم',
@@ -33,6 +49,13 @@ export const I18N: Record<Locale, WidgetStrings> = {
     languageLabel: 'اللغة',
     quickRepliesHeading: 'ردود سريعة',
     quickReplies: ['تتبع شحنتي', 'وقت التسليم', 'قيود الشحن'],
+    toolStep: 'جارٍ التحقق',
+    sources: 'المصادر',
+    reconnecting: 'انقطع الاتصال — جارٍ مزامنة رسائلك…',
+    offline: 'يبدو أنك غير متصل. تحقق من اتصالك وحاول مجدداً.',
+    errorGeneric: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
+    trackingTitle: 'الشحنة',
+    estimatedDelivery: 'التسليم المتوقع',
   },
 };
 

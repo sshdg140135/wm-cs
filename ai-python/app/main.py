@@ -53,20 +53,33 @@ def _build_graph_deps() -> object:
     engine = create_engine(settings.mysql_dsn, pool_pre_ping=True)
     log_writer = LlmCallLogWriter(conn_factory=engine.begin)
 
-    gateway = LlmGateway(
-        provider=OpenAiProvider(api_key=settings.openai_api_key, base_url=settings.openai_base_url),
-        models={
-            Tier.SMALL: settings.openai_model_small,
-            Tier.MEDIUM: settings.openai_model_medium,
-            Tier.LARGE: settings.openai_model_large,
-            Tier.FALLBACK: settings.openai_model_fallback,
-        },
-        observer=LogWritingObserver(writer=log_writer),
-    )
+    # 无 key 环境（本地联调）：gateway=None，节点按「模型不可用」降级（规则快路 + 工具结果直述）
+    gateway = None
+    if settings.openai_api_key:
+        gateway = LlmGateway(
+            provider=OpenAiProvider(
+                api_key=settings.openai_api_key, base_url=settings.openai_base_url
+            ),
+            models={
+                Tier.SMALL: settings.openai_model_small,
+                Tier.MEDIUM: settings.openai_model_medium,
+                Tier.LARGE: settings.openai_model_large,
+                Tier.FALLBACK: settings.openai_model_fallback,
+            },
+            observer=LogWritingObserver(writer=log_writer),
+        )
+    else:
+        log.warning("OPENAI_API_KEY 未配置：LLM 网关关闭，节点走规则/模板降级")
+
     embedding = build_embedding(settings)
     es = EsClient(settings.es_url)
     runtime_config_client = JavaRuntimeConfigClient(
         base_url=settings.java_base_url, internal_token=settings.internal_token
+    )
+    translator = (
+        TranslationService(gateway=gateway, cache=RedisCache(settings.redis_url))
+        if gateway is not None
+        else None
     )
 
     return SimpleNamespace(
@@ -76,7 +89,7 @@ def _build_graph_deps() -> object:
         reranker=AliyunReranker(
             api_key=settings.dashscope_api_key, base_url=settings.dashscope_base_url
         ),
-        translator=TranslationService(gateway=gateway, cache=RedisCache(settings.redis_url)),
+        translator=translator,
         tool_client=JavaToolClient(
             base_url=settings.java_base_url, internal_token=settings.internal_token
         ),

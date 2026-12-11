@@ -18,3 +18,6 @@ wmcs:
     scheduler:
       # 测试里直接调 OutboxService.pollOnce()，关掉定时器避免与断言竞态
       enabled: false
+  session:
+    # 测试无 Redis：token 走内存实现
+    token-store: memory

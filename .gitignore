@@ -31,3 +31,6 @@ deploy/data/
 *.iml
 .DS_Store
 Thumbs.db
+# Playwright（T3.10）
+web-widget/test-results/
+web-widget/playwright-report/

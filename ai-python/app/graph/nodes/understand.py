@@ -42,6 +42,9 @@ _SCHEMA_HINT = (
 _GREETING_RE = re.compile(r"^\s*(hi|hello|hey|good (morning|afternoon|evening)|مرحبا|أهلا)\b", re.I)
 _HUMAN_RE = re.compile(r"(human|agent|representative|人工|موظف|بشري)", re.I)
 _SMALLTALK_RE = re.compile(r"(thank(s| you)|bye|شكرا|مع السلامة)", re.I)
+# 含运单号的查件/时效问法：无需模型即可定 intent（无 key 环境也走通工具链）
+_TRACKING_NO_RE = re.compile(r"\b[A-Z]{2,3}\d{9,12}[A-Z]{0,2}\b")
+_ETA_HINT_RE = re.compile(r"(when|eta|how (long|many days)|arriv|كم يستغرق|متى|وقت التسليم)", re.I)
 
 
 def _extract_json(text: str) -> dict[str, Any]:
@@ -73,6 +76,8 @@ def rule_intent(text: str) -> str | None:
         return "greeting"
     if _SMALLTALK_RE.search(text):
         return "smalltalk"
+    if _TRACKING_NO_RE.search(text):
+        return "delivery_estimate" if _ETA_HINT_RE.search(text) else "tracking_status"
     return None
 
 

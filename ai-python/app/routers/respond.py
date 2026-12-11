@@ -103,6 +103,7 @@ async def _stream(state: dict) -> AsyncIterator[str]:
             "reply": answer,
             "intent": result.get("intent"),
             "citations": result.get("citations") or [],
+            "card": result.get("card"),  # 查件富卡片（T3.6）；非查件为 None
             "slots": result.get("slots") or state.get("slots") or {},
             "handoff": None,
         },

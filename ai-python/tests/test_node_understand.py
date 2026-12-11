@@ -82,3 +82,9 @@ async def test_missing_gateway_degrades_to_other() -> None:
 def test_rule_intent_recognizes_smalltalk() -> None:
     assert rule_intent("thanks a lot") == "smalltalk"
     assert rule_intent("what is the status") is None
+
+
+def test_rule_intent_detects_tracking_number() -> None:
+    assert rule_intent("track UAE1000000002") == "tracking_status"
+    assert rule_intent("where is UAE1000000002") == "tracking_status"
+    assert rule_intent("when will UAE1000000002 arrive") == "delivery_estimate"

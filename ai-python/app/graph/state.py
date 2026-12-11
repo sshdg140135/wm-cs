@@ -40,6 +40,7 @@ class BotState(TypedDict, total=False):
     # ---- 输出 ----
     answer: str
     citations: list[dict[str, Any]]
+    card: dict[str, Any] | None  # 查件富卡片（T3.6）：type=tracking + 轨迹
     handoff: dict[str, Any] | None
     slots_out: dict[str, Any]
     errors: list[str]

@@ -1,0 +1,331 @@
+openapi: 3.0.3
+info:
+  title: wm-cs User API
+  description: |
+    用户端契约（M3，MVP 单实例；匿名会话）。
+    - 鉴权：`POST /sessions` 签发匿名 `sessionToken`（UUID，Redis 7d 滑动）；其余接口 `Authorization: Bearer <token>`
+    - 统一响应体（除 SSE）：`{code, message, traceId, data}`
+    - 消息发送为 SSE：`Accept: text/event-stream`（事件词汇见下）
+  version: 0.1.0
+servers:
+  - url: http://localhost:8080
+    description: 本地开发
+tags:
+  - name: sessions
+  - name: conversations
+security:
+  - sessionToken: []
+paths:
+  /api/u/v1/sessions:
+    post:
+      operationId: createSession
+      tags: [sessions]
+      summary: 初始化匿名会话（签发 token + 引导信息）
+      security: []
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale:
+                  type: string
+                  example: en_US
+      responses:
+        '200':
+          description: token 与引导信息
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/SessionBootstrap'
+  /api/u/v1/conversations:
+    post:
+      operationId: createConversation
+      tags: [conversations]
+      summary: 创建会话
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                locale:
+                  type: string
+      responses:
+        '200':
+          description: 会话信息
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/ConversationCreated'
+        '401':
+          description: token 无效
+  /api/u/v1/conversations/{conversationId}/messages:
+    post:
+      operationId: sendMessage
+      tags: [conversations]
+      summary: 发送消息（SSE 流式回复）
+      description: |
+        SSE 事件：message.started / message.delta / tool.step / citation / message.completed / error。
+        message.completed 携带 reply / locale / citations / card（查件富卡片）/ slots / handoff（MVP 恒 null）。
+        相同 clientMsgId 重复提交不重复落库；已回复过的回合直接回放（message.delta 带 replayed=true）。
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SendMessageRequest'
+      responses:
+        '200':
+          description: SSE 事件流
+          content:
+            text/event-stream:
+              schema:
+                type: string
+        '401':
+          description: token 无效
+        '409':
+          description: 会话不在 bot 状态 / 回合被占用
+    get:
+      operationId: history
+      tags: [conversations]
+      summary: 历史消息分页 / 断线补齐
+      description: beforeSeq 向前翻页（降序取页后反转）；afterSeq 断线补齐（seq > afterSeq 升序）。
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: beforeSeq
+          in: query
+          schema:
+            type: integer
+        - name: afterSeq
+          in: query
+          schema:
+            type: integer
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+            maximum: 100
+      responses:
+        '200':
+          description: 分页结果
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/MessagePage'
+  /api/u/v1/conversations/{conversationId}/reply-locale:
+    put:
+      operationId: updateReplyLocale
+      tags: [conversations]
+      summary: 切换回复语种（只影响后续回复，历史不变）
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [locale]
+              properties:
+                locale:
+                  type: string
+                  example: ar_SA
+      responses:
+        '200':
+          description: 已切换
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Envelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        properties:
+                          replyLocale:
+                            type: string
+        '400':
+          description: 不支持的语种
+  /api/u/v1/conversations/{conversationId}/handoff:
+    post:
+      operationId: requestHandoff
+      tags: [conversations]
+      summary: 请求转人工（MVP 返回 501，二期实现）
+      parameters:
+        - name: conversationId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '501':
+          description: 人工客服暂未开放
+components:
+  securitySchemes:
+    sessionToken:
+      type: http
+      scheme: bearer
+  schemas:
+    Envelope:
+      type: object
+      properties:
+        code:
+          type: string
+        message:
+          type: string
+        traceId:
+          type: string
+        data:
+          type: object
+    Locales:
+      type: object
+      properties:
+        primary:
+          type: string
+        supported:
+          type: array
+          items:
+            type: string
+        rtl:
+          type: array
+          items:
+            type: string
+    SessionBootstrap:
+      type: object
+      required: [sessionToken, locales, welcome, quickReplies]
+      properties:
+        sessionToken:
+          type: string
+        locales:
+          $ref: '#/components/schemas/Locales'
+        welcome:
+          type: object
+          properties:
+            en_US:
+              type: string
+            ar_SA:
+              type: string
+        quickReplies:
+          type: array
+          items:
+            type: object
+            properties:
+              en_US:
+                type: string
+              ar_SA:
+                type: string
+              action:
+                type: string
+    WelcomeMessage:
+      type: object
+      properties:
+        role:
+          type: string
+        text:
+          type: string
+        locale:
+          type: string
+        quickReplies:
+          type: array
+          items:
+            type: string
+    ConversationCreated:
+      type: object
+      properties:
+        conversationId:
+          type: string
+        botVersionId:
+          type: integer
+          format: int64
+        replyLocale:
+          type: string
+        welcomeMessage:
+          $ref: '#/components/schemas/WelcomeMessage'
+    SendMessageRequest:
+      type: object
+      required: [clientMsgId, text]
+      properties:
+        clientMsgId:
+          type: string
+        type:
+          type: string
+          default: text
+        text:
+          type: string
+    MessageView:
+      type: object
+      properties:
+        messageId:
+          type: string
+        seq:
+          type: integer
+        senderType:
+          type: string
+          enum: [user, bot, agent, system]
+        contentType:
+          type: string
+        content:
+          type: object
+          properties:
+            text:
+              type: string
+            citations:
+              type: array
+              items:
+                type: object
+                additionalProperties: true
+            card:
+              type: object
+              description: 查件富卡片（type=tracking，含 events 时间线与 exception）
+              additionalProperties: true
+        locale:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          nullable: true
+    MessagePage:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/MessageView'
+        nextBeforeSeq:
+          type: integer
+        hasMore:
+          type: boolean

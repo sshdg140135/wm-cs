@@ -180,4 +180,111 @@ export const styles = `
 :host([dir='rtl']) .bubble.bot { border-start-start-radius: 14px; border-start-end-radius: 4px; }
 :host([dir='rtl']) .bubble.user { border-start-end-radius: 14px; border-start-start-radius: 4px; }
 :host([dir='rtl']) body, :host([dir='rtl']) .messages { direction: rtl; }
+
+/* M3-T3.7：阿语字体（Noto Naskh Arabic，宿主未加载时回落系统字体） */
+:host([dir='rtl']) {
+  font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, var(--wmcs-font);
+}
+
+/* M3-T3.6：工具步骤态 / 引用来源 / 打字指示器 */
+.tool-step {
+  align-self: flex-start;
+  font-size: 12px;
+  color: var(--wmcs-muted);
+  background: color-mix(in srgb, var(--wmcs-primary) 6%, white);
+  border: 1px dashed color-mix(in srgb, var(--wmcs-primary) 30%, white);
+  border-radius: 999px;
+  padding-block: 3px;
+  padding-inline: 10px;
+}
+
+.citations {
+  align-self: flex-start;
+  max-inline-size: 82%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  color: var(--wmcs-muted);
+}
+.citations .chip {
+  background: color-mix(in srgb, var(--wmcs-primary) 7%, white);
+  border: 1px solid color-mix(in srgb, var(--wmcs-primary) 22%, white);
+  border-radius: 999px;
+  padding-block: 2px;
+  padding-inline: 8px;
+}
+
+.typing {
+  display: flex;
+  gap: 4px;
+  padding-block: 4px 10px;
+  padding-inline: 16px;
+}
+.typing[hidden] { display: none; }
+.typing span {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--wmcs-muted);
+  animation: wmcs-blink 1.2s infinite ease-in-out;
+}
+.typing span:nth-child(2) { animation-delay: 0.15s; }
+.typing span:nth-child(3) { animation-delay: 0.3s; }
+@keyframes wmcs-blink {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
+}
+
+/* M3-T3.6：查件富卡片 */
+.card {
+  align-self: flex-start;
+  max-inline-size: 86%;
+  border: 1px solid var(--wmcs-border);
+  border-radius: 12px;
+  background: var(--wmcs-bg);
+  box-shadow: 0 4px 14px rgb(15 23 42 / 8%);
+  padding: 10px 12px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.card-status {
+  font-size: 11.5px;
+  color: var(--wmcs-primary);
+  background: color-mix(in srgb, var(--wmcs-primary) 10%, white);
+  border-radius: 999px;
+  padding-block: 2px;
+  padding-inline: 8px;
+  white-space: nowrap;
+}
+.card-eta { color: var(--wmcs-muted); font-size: 12px; }
+.card-exception {
+  color: #b45309;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 12px;
+}
+.card .timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  border-inline-start: 2px solid var(--wmcs-border);
+  padding-inline-start: 10px;
+}
+.card .timeline li { display: flex; flex-direction: column; gap: 1px; }
+.card .timeline time { font-size: 11px; color: var(--wmcs-muted); }
 `;

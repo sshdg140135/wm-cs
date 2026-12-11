@@ -204,3 +204,56 @@ WHERE NOT EXISTS (SELECT 1 FROM tool_definition WHERE code = 'estimate_delivery'
 INSERT INTO tool_definition (code, contract_json, mode, mock_fault, status)
 SELECT 'list_exceptions', '{"input":{"type":"object"}}', 'mock', 'none', 1
 WHERE NOT EXISTS (SELECT 1 FROM tool_definition WHERE code = 'list_exceptions');
+
+-- M3-T3.1 会话 / 消息
+CREATE TABLE IF NOT EXISTS conversation (
+  id              BIGINT       NOT NULL AUTO_INCREMENT,
+  public_id       CHAR(26)     NOT NULL,
+  bot_version_id  BIGINT       NOT NULL,
+  anonymous_token CHAR(36)     NOT NULL,
+  reply_locale    VARCHAR(10)  NOT NULL,
+  state_json      VARCHAR(8000) NOT NULL,
+  status          VARCHAR(16)  NOT NULL DEFAULT 'bot',
+  closed_reason   VARCHAR(32)  NULL,
+  started_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  closed_at       TIMESTAMP(3) NULL,
+  PRIMARY KEY (id),
+  UNIQUE (public_id)
+);
+
+CREATE TABLE IF NOT EXISTS message (
+  id              BIGINT       NOT NULL AUTO_INCREMENT,
+  public_id       CHAR(26)     NOT NULL,
+  conversation_id BIGINT       NOT NULL,
+  seq             INT          NOT NULL,
+  client_msg_id   VARCHAR(64)  NULL,
+  sender_type     VARCHAR(16)  NOT NULL,
+  sender_id       VARCHAR(64)  NULL,
+  content_type    VARCHAR(16)  NOT NULL DEFAULT 'text',
+  content_json    VARCHAR(20000) NOT NULL,
+  locale          VARCHAR(10)  NULL,
+  trace_id        CHAR(32)     NULL,
+  created_at      TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  PRIMARY KEY (id),
+  UNIQUE (conversation_id, seq),
+  UNIQUE (conversation_id, client_msg_id)
+);
+
+-- M3-T3.1 会话依赖的全局配置与 bot 版本
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'locales', '{"primary":"en_US","supported":["en_US","ar_SA"],"rtl":["ar_SA"]}', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'locales');
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'quick_replies', '[{"en_US":"Track my shipment","ar_SA":"تتبع شحنتي","action":"track"}]', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'quick_replies');
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'privacy_notice', '{"en_US":"This chat is recorded.","ar_SA":"يتم تسجيل هذه المحادثة."}', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'privacy_notice');
+
+INSERT INTO bot_version (id, bot_id, version, flow_ref, prompt_set_ref, model_policy_json,
+                         thresholds_json, tools_json, handoff_rule_set_ref, snapshot_json,
+                         status, published_at, created_by)
+SELECT 900, 1, 900, 'flow_standard@1', 'main@1', '{}', '{}', '[]', 'default@1', '{}',
+       'published', CURRENT_TIMESTAMP(3), 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM bot_version WHERE id = 900);
+UPDATE bot SET current_version_id = 900 WHERE id = 1 AND current_version_id IS NULL;

@@ -1,6 +1,5 @@
 """T2.13 验收（Python 侧）：tool_subgraph 调 Java 工具、失败重试 1 次后降级、tool.step 事件。"""
 
-import json
 
 from app.graph.nodes import tool_subgraph
 from app.llm.providers.base import ChatResult
@@ -85,11 +84,32 @@ async def test_tool_failure_twice_degrades_to_no_answer() -> None:
     assert failed
 
 
-async def test_llm_explanation_failure_falls_back_to_raw_json() -> None:
+async def test_llm_explanation_failure_falls_back_to_tool_description() -> None:
     class BrokenGateway:
         async def chat(self, task: str, messages: list[dict], **kwargs) -> ChatResult:
             raise RuntimeError("llm down")
 
-    client = FakeToolClient([{"statusCode": "delivered"}])
+    client = FakeToolClient([{"statusCode": "delivered", "status": "Delivered"}])
     out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=BrokenGateway()))
-    assert json.loads(out["answer"]) == {"statusCode": "delivered"}
+    # 生成失败 → 工具结果直述（可读文本，不泄露原始 JSON）
+    assert "Delivered" in out["answer"]
+    assert not out["answer"].lstrip().startswith("{")
+
+
+async def test_tracking_card_is_attached_for_track_shipment() -> None:
+    client = FakeToolClient(
+        [
+            {
+                "trackingNo": "UAE1000000002",
+                "statusCode": "customs_hold",
+                "status": "Held by customs",
+                "estimatedDelivery": "2026-12-16",
+                "events": [{"time": "2026-12-08T00:00:00Z", "location": "Riyadh", "desc": "Held"}],
+                "exception": {"type": "customs_hold", "desc": "Held by customs"},
+            }
+        ]
+    )
+    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=FakeGateway()))
+    assert out["card"]["type"] == "tracking"
+    assert out["card"]["trackingNo"] == "UAE1000000002"
+    assert out["card"]["exception"]["type"] == "customs_hold"
