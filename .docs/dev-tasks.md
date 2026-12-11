@@ -253,7 +253,7 @@
 | 2026-12-11 | T3.7 | 完成 | web-widget element.ts/styles/i18n | 语言选择器即时切（PUT reply-locale）；dir=rtl 布局镜像（logical properties）；Noto Naskh Arabic 字体回退；阿语文案（工具步骤/来源/卡片标题/离线/重连提示）。浏览器实测 ar 布局完整镜像。 |
 | 2026-12-11 | T3.8 | 完成 | web-widget element.ts（#runTurn/#pollFallback）, api.ts（AbortSignal） | SSE 失败立即重试 1 次（同 clientMsgId 服务端幂等，半成品气泡清理防重复）；连续失败 3 次 → 轮询 history?afterSeq= 增量补齐；sessionToken+conversationId 存 localStorage，刷新恢复并拉历史。 |
 | 2026-12-11 | T3.9 | 完成 | web-widget/index.html, demo.ts, vite.config.ts（/api 代理） | Demo 宿主页沿用；api-base 留空=同源，Vite dev 代理 /api → cs-server:8080；主题切换/开关控制保留。 |
-| 2026-12-11 | T3.10 | 完成 | web-widget/e2e/golden-paths.spec.ts, playwright.config.ts, package.json（e2e script + @playwright/test）, .gitignore | 3 条黄金路径（查件卡片 / FAQ 直答 / 切阿语 RTL+阿语回复）对真实栈（MySQL/Redis/ES/Java/Python）本地跑通 3 passed（11s）。CI 暂不跑（需 5 容器），本地验收记录见本行。 |
+| 2026-12-11 | T3.10 | 完成 | web-widget/e2e/golden-paths.spec.ts, playwright.config.ts, package.json（e2e script + @playwright/test）, .gitignore | 3 条黄金路径（查件卡片 / FAQ 直答 / 切阿语 RTL+阿语回复）对真实栈（MySQL/Redis/ES/Java/Python）本地跑通 3 passed（11s）。CI 暂不跑（需 5 容器），本地验收记录见本行。CI run 48752449222 全绿（5 job：Java/Python/Web×2/OpenAPI）。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
