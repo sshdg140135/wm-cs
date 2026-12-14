@@ -1,4 +1,4 @@
-.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs db-migrate db-seed build
+.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs db-migrate db-seed kb-reindex build
 
 # 可选：项目级环境覆盖（如 JAVA_HOME 指向 JDK 21），不纳入版本库
 -include .env.local
@@ -48,6 +48,10 @@ db-migrate:
 db-seed:
 	# 必须显式 utf8mb4：docker exec 的 mysql 客户端默认 latin1，会把阿语等种子内容双重编码
 	docker exec -i wmcs-mysql mysql --default-character-set=utf8mb4 -uroot -proot wmcs < deploy/seed/seed.sql
+
+# 种子内容写入 ES（seed 绕过发布链路，需手动触发摄取；需 Python 服务在跑）
+kb-reindex:
+	bash deploy/seed/reindex-kb.sh
 
 dev-down:
 	$(COMPOSE_DEV) down

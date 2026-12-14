@@ -49,8 +49,18 @@ def _pipeline() -> Any:
     return deps
 
 
+async def _refresh_if_managed() -> None:
+    """运行期依赖由 DepsManager 管理时（生产），先过 TTL 配置检查，配置变更会热重建。"""
+    if _deps_provider is not None and _deps is None and _retrieval_deps is None:
+        try:
+            await _deps_provider.ensure_fresh()
+        except Exception as e:
+            log.warning("ai config refresh failed: %s", e)
+
+
 @router.post("/ingest", dependencies=[Depends(require_internal_token)])
-def ingest(req: IngestRequest) -> dict[str, Any]:
+async def ingest(req: IngestRequest) -> dict[str, Any]:
+    await _refresh_if_managed()
     pipeline = _pipeline()
     if req.type == "article":
         result = pipeline.ingest_article(req.id, req.versionId)
@@ -78,16 +88,18 @@ def _retrieval() -> Any:
 
 
 @router.post("/query", dependencies=[Depends(require_internal_token)])
-def query(req: QueryRequest) -> dict[str, Any]:
+async def query(req: QueryRequest) -> dict[str, Any]:
     """混合检索（T2.4）：返回片段（含来源 title / section_path / articleId）。"""
+    await _refresh_if_managed()
     deps = _retrieval()
     chunks = deps.retriever.search(req.query, locale=req.locale, top_n=req.topK)
     return {"locale": req.locale, "chunks": chunks}
 
 
 @router.post("/faq-match", dependencies=[Depends(require_internal_token)])
-def faq_match(req: FaqMatchRequest) -> dict[str, Any]:
+async def faq_match(req: FaqMatchRequest) -> dict[str, Any]:
     """FAQ 匹配（T2.6）：direct 直答 / suggest 引导 / miss。"""
+    await _refresh_if_managed()
     deps = _retrieval()
     result = deps.faq_matcher.match(req.query, req.locale)
     return {
