@@ -3,6 +3,7 @@ import enUS from 'antd/locale/en_US';
 import { Navigate, Route, BrowserRouter as Router, Routes } from 'react-router-dom';
 import { session } from './api/client';
 import { AdminLayout } from './layout/AdminLayout';
+import { AiSettingsPage } from './pages/admin/AiSettingsPage';
 import { ArticlesPage } from './pages/admin/ArticlesPage';
 import { BotsPage } from './pages/admin/BotsPage';
 import { ConfigPage } from './pages/admin/ConfigPage';
@@ -34,6 +35,7 @@ export function App() {
             >
               <Route index element={<Navigate to="/configs" replace />} />
               <Route path="configs" element={<ConfigPage />} />
+              <Route path="ai-settings" element={<AiSettingsPage />} />
               <Route path="bots" element={<BotsPage />} />
               <Route path="prompts" element={<PromptsPage />} />
               <Route path="tools" element={<ToolsPage />} />

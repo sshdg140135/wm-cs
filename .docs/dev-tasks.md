@@ -11,10 +11,10 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M3 用户端（S5 切片完成）** |
+| 当前里程碑 | **M3 用户端（S5 切片完成，含 T3.11 AI 配置后台化增补）** |
 | 当前任务 | S6 切片（上线准备，起点 T4.1） |
-| 累计进度 | **46 / 52** |
-| 最后更新 | 2026-12-11 |
+| 累计进度 | **46 / 52**（另完成增补任务 T3.11，未计入总数） |
+| 最后更新 | 2026-12-14 |
 
 ---
 
@@ -254,6 +254,7 @@
 | 2026-12-11 | T3.8 | 完成 | web-widget element.ts（#runTurn/#pollFallback）, api.ts（AbortSignal） | SSE 失败立即重试 1 次（同 clientMsgId 服务端幂等，半成品气泡清理防重复）；连续失败 3 次 → 轮询 history?afterSeq= 增量补齐；sessionToken+conversationId 存 localStorage，刷新恢复并拉历史。 |
 | 2026-12-11 | T3.9 | 完成 | web-widget/index.html, demo.ts, vite.config.ts（/api 代理） | Demo 宿主页沿用；api-base 留空=同源，Vite dev 代理 /api → cs-server:8080；主题切换/开关控制保留。 |
 | 2026-12-11 | T3.10 | 完成 | web-widget/e2e/golden-paths.spec.ts, playwright.config.ts, package.json（e2e script + @playwright/test）, .gitignore | 3 条黄金路径（查件卡片 / FAQ 直答 / 切阿语 RTL+阿语回复）对真实栈（MySQL/Redis/ES/Java/Python）本地跑通 3 passed（11s）。CI 暂不跑（需 5 容器），本地验收记录见本行。CI run 48752449222 全绿（5 job：Java/Python/Web×2/OpenAPI）。 |
+| 2026-12-14 | T3.11（增补） | 完成 | cs-java/.../config/AiConfigService.java, api/admin/AiConfigController.java, api/internal/InternalAiConfigController.java, 测试 AiConfigApiIntegrationTest; ai-python/app/{ai_config.py, main.py, java_client.py, embedding/factory.py, retrieval/faq.py, ingest/pipeline.py, routers/respond.py, routers/rag.py, graph/nodes/rag_answer.py}, tests/test_ai_config.py; web-console/src/pages/admin/AiSettingsPage.tsx, App.tsx, layout/AdminLayout.tsx; api/openapi-admin.yaml; deploy/seed/seed.sql, test-schema.sql | AI 依赖配置全部后台化（用户需求）：LLM 网关/向量模型/重排模型/知识库业务参数四组存 config_entry（ai_llm/ai_embedding/ai_rerank/kb_settings）。管理端 GET/PUT /api/admin/v1/ai-config：读时密钥打码 ****、写时浅合并且空/掩码密钥保留原值；内部 GET /internal/ai/config 明文 + fingerprint。Python 按 30s TTL 拉取、env 兜底合并，指纹变化热重建网关/embedding/rerank/FAQ 匹配器/切分参数，无需重启（真实栈验证：后台改 retrievalTopN=35 → 下回合日志 "ai config changed, rebuilding deps" → 恢复 20）。后台新增 AI Settings 四分区表单页。Java 49 测试、Python 168 测试、web tsc/lint、OpenAPI lint 全绿。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -284,6 +285,7 @@
 | 2026-12-11 | 备注 | **会话锁**：T3.2 用进程内 ReentrantLock（单实例 MVP）；多实例时替换为 Redis 锁 `lock:conv:{id}`（方案 §9.1 已预留语义）。 | 单实例内实现 |
 | 2026-12-11 | 备注 | **无 LLM key 的降级**：`OPENAI_API_KEY` 未配置时网关不装配（deps 其余可用），节点走规则意图（含运单号→tracking_status）、模板话术与工具结果直述；这是本地联调/CI 的既定路径，生产必须配置 key。 | 已实现 |
 | 2026-12-11 | 备注 | **E2E 的 CI 策略**：T3.10 Playwright 需要 5 个容器 + 两端进程，本切片仍只在本地验收（3 passed），CI 只跑 eslint；如需 CI 化，建议在 M4 增加 compose 起栈的 e2e job。 | 待 M4 决策 |
+| 2026-12-14 | 范围变更 | **AI 依赖配置后台化（用户直接要求）**：LLM 网关、重排模型、向量模型的配置从 env/Secret 扩展为「后台可配」。实现为 config_entry 四键（ai_llm/ai_embedding/ai_rerank/kb_settings），管理端密钥打码读写、内部接口明文下发，Python 30s TTL 指纹热重建。密钥默认留空 = 沿用 env/Secret（与原设计「密钥走 Secret」兼容）；若后台填入密钥则存储于 MySQL config_entry，与方案 §12.4「密钥不进数据库」存在张力，由用户决策接受——建议 staging/prod 继续用 Secret 注入（后台留空），后台仅管理非密钥字段。 | 已执行（用户确认） |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

@@ -63,3 +63,29 @@ class JavaRuntimeConfigClient:
         )
         resp.raise_for_status()
         return resp.json()
+
+
+class JavaAiConfigClient:
+    """AI 依赖配置（M3-T3.11）：GET /internal/ai/config → {config: {...}, fingerprint}。"""
+
+    def __init__(
+        self,
+        base_url: str,
+        internal_token: str,
+        client: httpx.AsyncClient | None = None,
+        timeout: float = 5.0,
+    ) -> None:
+        self._base_url = base_url.rstrip("/")
+        self._token = internal_token
+        self._client = client or httpx.AsyncClient(timeout=timeout)
+
+    async def fetch(self) -> dict[str, Any]:
+        resp = await self._client.get(
+            f"{self._base_url}/internal/ai/config",
+            headers={"X-Internal-Token": self._token},
+        )
+        resp.raise_for_status()
+        body = resp.json()
+        config = body.get("config") or {}
+        config["fingerprint"] = body.get("fingerprint") or ""
+        return config

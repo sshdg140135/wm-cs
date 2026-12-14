@@ -53,12 +53,14 @@ class FaqMatcher:
         direct_threshold: float = DEFAULT_DIRECT_THRESHOLD,
         suggest_threshold: float = DEFAULT_SUGGEST_THRESHOLD,
         top_k: int = 5,
+        max_suggestions: int = MAX_SUGGESTIONS,
     ) -> None:
         self._es = es
         self._embedding = embedding
         self._direct = direct_threshold
         self._suggest = suggest_threshold
         self._top_k = top_k
+        self._max_suggestions = max_suggestions
 
     def match(self, query: str, locale: str) -> FaqResult:
         vector = self._embedding.embed_query(query)
@@ -86,7 +88,7 @@ class FaqMatcher:
                     question=h.get("_source", {}).get("question", ""),
                     score=float(h["_score"]),
                 )
-                for h in hits[:MAX_SUGGESTIONS]
+                for h in hits[: self._max_suggestions]
                 if float(h["_score"]) >= self._suggest
             ]
             return FaqResult(decision="suggest", score=best_score, suggestions=suggestions)

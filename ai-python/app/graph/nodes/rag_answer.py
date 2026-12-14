@@ -53,20 +53,24 @@ async def run(state: dict, deps: Any) -> dict:
     retriever = getattr(deps, "retriever", None)
     reranker = getattr(deps, "reranker", None)
     gateway = getattr(deps, "gateway", None)
+    # 检索规模取后台 kb_settings（随 deps 下发），缺省沿用常量
+    ai_cfg = getattr(deps, "ai_config", None)
+    top_n = getattr(ai_cfg, "retrieval_top_n", TOP_N)
+    top_k_context = getattr(ai_cfg, "rerank_top_n", TOP_K_CONTEXT)
 
     chunks: list[dict] = []
     citations: list[dict] = []
     if retriever is not None:
         try:
-            candidates = retriever.search(query, locale=locale, top_n=TOP_N)
+            candidates = retriever.search(query, locale=locale, top_n=top_n)
             if reranker is not None and candidates:
                 from app.retrieval.rerank import rerank_or_passthrough
 
                 chunks = rerank_or_passthrough(
-                    reranker, query=query, chunks=candidates, top_n=TOP_K_CONTEXT
+                    reranker, query=query, chunks=candidates, top_n=top_k_context
                 )
             else:
-                chunks = candidates[:TOP_K_CONTEXT]
+                chunks = candidates[:top_k_context]
             citations = [
                 {
                     "type": "article",

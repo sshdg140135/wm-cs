@@ -10,6 +10,13 @@ INSERT IGNORE INTO config_entry (config_key, value_json, updated_by) VALUES
 ('thresholds',     '{"faq_direct_answer":0.86,"rag_min_score":0.55,"groundedness_min":0.70,"max_fallback_turns":2}', 'seed'),
 ('privacy_notice', '{"en_US":"This chat is recorded to improve our service. Do not share passwords or payment details.","ar_SA":"يتم تسجيل هذه المحادثة لتحسين خدمتنا. لا تشارك كلمات المرور أو بيانات الدفع."}', 'seed');
 
+-- ========== AI 依赖配置（M3-T3.11 后台化；密钥留空 = 沿用环境变量/Secret） ==========
+INSERT IGNORE INTO config_entry (config_key, value_json, updated_by) VALUES
+('ai_llm',       '{"provider":"openai","baseUrl":"https://api.openai.com/v1","apiKey":"","modelSmall":"gpt-4.1-mini","modelMedium":"gpt-4.1","modelLarge":"gpt-4.1","modelFallback":"gpt-4.1-mini","temperature":0.2,"timeoutSeconds":30}', 'seed'),
+('ai_embedding', '{"provider":"dashscope","baseUrl":"https://dashscope.aliyuncs.com","apiKey":"","model":"text-embedding-v4","dims":1024}', 'seed'),
+('ai_rerank',    '{"enabled":true,"baseUrl":"https://dashscope.aliyuncs.com","apiKey":"","model":"qwen3.7-text-rerank","topN":6,"timeoutSeconds":2}', 'seed'),
+('kb_settings',  '{"retrievalTopN":20,"topKEach":40,"faqDirectThreshold":0.86,"faqSuggestThreshold":0.72,"chunkMaxTokens":600,"chunkOverlapTokens":80,"maxSuggestions":3}', 'seed');
+
 -- ========== Bot 实例 + v1 版本 ==========
 INSERT IGNORE INTO bot (id, code, name, status, current_version_id) VALUES (1, 'bot_main', 'Main Support Bot', 1, 1);
 

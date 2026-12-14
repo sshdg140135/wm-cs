@@ -12,6 +12,7 @@ servers:
 tags:
   - name: auth
   - name: configs
+  - name: ai-config
   - name: bots
   - name: prompts
   - name: tools
@@ -71,6 +72,78 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         '403':
           $ref: '#/components/responses/Forbidden'
+  /api/admin/v1/ai-config:
+    get:
+      operationId: getAiConfig
+      tags: [ai-config]
+      summary: 读取 AI 依赖配置（密钥打码）
+      description: |
+        四组配置：ai_llm / ai_embedding / ai_rerank / kb_settings（存 config_entry）。
+        密钥字段以 `****` 返回（保留「是否已配置」信息），未配置则为空串。
+      responses:
+        '200':
+          description: 打码后的 AI 配置
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/AiConfigBundle'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+  /api/admin/v1/ai-config/{key}:
+    parameters:
+      - name: key
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [ai_llm, ai_embedding, ai_rerank, kb_settings]
+    put:
+      operationId: updateAiConfig
+      tags: [ai-config]
+      summary: 更新一组 AI 配置（浅合并）
+      description: |
+        与现有值做浅合并：提交的字段覆盖，未提交字段保留。
+        密钥字段（apiKey）为空串 / null / `****` 时保留原密钥，避免前端回写误清。
+        保存后 AI 服务在 30 秒 TTL 内检测到指纹变化并热重建依赖，无需重启。
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [value]
+              properties:
+                value:
+                  type: object
+                  additionalProperties: true
+      responses:
+        '200':
+          description: 更新后的组配置（密钥打码）
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiResponse'
+                  - type: object
+                    properties:
+                      data:
+                        type: object
+                        additionalProperties: true
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
   /api/admin/v1/configs/{key}:
     parameters:
       - name: key
@@ -1038,6 +1111,49 @@ components:
           type: string
           nullable: true
           example: '2026-12-10T08:00:00Z'
+    AiConfigBundle:
+      type: object
+      required: [ai_llm, ai_embedding, ai_rerank, kb_settings]
+      properties:
+        ai_llm:
+          type: object
+          properties:
+            provider: { type: string, example: openai }
+            baseUrl: { type: string, example: 'https://api.openai.com/v1' }
+            apiKey: { type: string, description: '已配置显示 ****，未配置为空串' }
+            modelSmall: { type: string }
+            modelMedium: { type: string }
+            modelLarge: { type: string }
+            modelFallback: { type: string }
+            temperature: { type: number, minimum: 0, maximum: 2 }
+            timeoutSeconds: { type: integer }
+        ai_embedding:
+          type: object
+          properties:
+            provider: { type: string, enum: [dashscope, dev] }
+            baseUrl: { type: string }
+            apiKey: { type: string, description: '已配置显示 ****' }
+            model: { type: string, example: text-embedding-v4 }
+            dims: { type: integer, example: 1024 }
+        ai_rerank:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            baseUrl: { type: string }
+            apiKey: { type: string, description: '已配置显示 ****' }
+            model: { type: string, example: qwen3.7-text-rerank }
+            topN: { type: integer }
+            timeoutSeconds: { type: number }
+        kb_settings:
+          type: object
+          properties:
+            retrievalTopN: { type: integer, example: 20 }
+            topKEach: { type: integer, example: 40 }
+            faqDirectThreshold: { type: number, example: 0.86 }
+            faqSuggestThreshold: { type: number, example: 0.72 }
+            chunkMaxTokens: { type: integer, example: 600 }
+            chunkOverlapTokens: { type: integer, example: 80 }
+            maxSuggestions: { type: integer, example: 3 }
     Bot:
       type: object
       required: [id, code, name, status]

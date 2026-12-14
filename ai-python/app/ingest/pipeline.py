@@ -55,10 +55,14 @@ class IngestPipeline:
         repo: KnowledgeRepository,
         embedding: AliyunEmbeddingClient,
         es: Any,
+        chunk_max_tokens: int = 600,
+        chunk_overlap_tokens: int = 80,
     ) -> None:
         self._repo = repo
         self._embedding = embedding
         self._es = es
+        self._chunk_max_tokens = chunk_max_tokens
+        self._chunk_overlap_tokens = chunk_overlap_tokens
 
     # ---------- article ----------
 
@@ -72,7 +76,11 @@ class IngestPipeline:
             return {"status": "skipped", "reason": "not published", "chunks": 0}
 
         parsed = parse_markdown(article["content_md"], title=article["title"])
-        chunks = split_sections(parsed.sections)
+        chunks = split_sections(
+            parsed.sections,
+            max_tokens=self._chunk_max_tokens,
+            overlap=self._chunk_overlap_tokens,
+        )
         if not chunks:
             self._es.delete_by_article_version(article["version_id"])
             return {"status": "ok", "chunks": 0}

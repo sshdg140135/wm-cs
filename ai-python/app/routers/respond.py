@@ -24,6 +24,8 @@ router = APIRouter(prefix="/internal/ai", tags=["internal"])
 
 # 测试可替换的依赖容器（与 rag 路由同风格）
 _deps: Any = None
+# 运行期依赖提供者（main.DepsManager，M3-T3.11 配置热重建）；测试直设 _deps 时优先 _deps
+_deps_provider: Any = None
 
 
 class HistoryMessage(BaseModel):
@@ -55,7 +57,13 @@ async def _stream(state: dict) -> AsyncIterator[str]:
     from app.graph.build import build_graph
     from app.llm.observer import bind_llm_context
 
-    deps = _deps
+    provider = _deps_provider
+    if provider is not None and _deps is None:
+        try:
+            await provider.ensure_fresh()  # TTL 缓存内零开销；配置变更后热重建
+        except Exception as e:
+            log.warning("ai config refresh failed: %s", e)
+    deps = _deps if _deps is not None else getattr(provider, "deps", None)
     message_id = f"msg_{state['trace_id'][:8] or 'local'}"
     # llm_call_log 上下文（T2.2）：本回合所有 LLM 调用共用 trace
     bind_llm_context(state["trace_id"], state.get("conversation_id"))

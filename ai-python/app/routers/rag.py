@@ -24,6 +24,8 @@ router = APIRouter(prefix="/internal/rag", tags=["internal"])
 _deps: Any = None
 # 检索依赖容器（T2.4/T2.6）：retriever + faq_matcher
 _retrieval_deps: Any = None
+# 运行期依赖提供者（main.DepsManager，M3-T3.11 配置热重建）；测试直设 _deps 时优先 _deps
+_deps_provider: Any = None
 
 
 def require_internal_token(
@@ -41,9 +43,10 @@ class IngestRequest(BaseModel):
 
 
 def _pipeline() -> Any:
-    if _deps is None:
+    deps = _deps if _deps is not None else getattr(_deps_provider, "ingest", None)
+    if deps is None:
         raise HTTPException(status_code=503, detail="ingest dependencies not configured")
-    return _deps
+    return deps
 
 
 @router.post("/ingest", dependencies=[Depends(require_internal_token)])
@@ -68,9 +71,10 @@ class FaqMatchRequest(BaseModel):
 
 
 def _retrieval() -> Any:
-    if _retrieval_deps is None:
+    deps = _retrieval_deps if _retrieval_deps is not None else getattr(_deps_provider, "deps", None)
+    if deps is None:
         raise HTTPException(status_code=503, detail="retrieval dependencies not configured")
-    return _retrieval_deps
+    return deps
 
 
 @router.post("/query", dependencies=[Depends(require_internal_token)])

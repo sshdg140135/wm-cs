@@ -6,6 +6,7 @@ import {
   LogoutOutlined,
   SettingOutlined,
   RobotOutlined,
+  ThunderboltOutlined,
   ToolOutlined,
   UserOutlined,
 } from '@ant-design/icons';
@@ -40,6 +41,7 @@ export function AdminLayout() {
           onClick={({ key }) => navigate(key)}
           items={[
             { key: '/configs', icon: <SettingOutlined />, label: 'Global Config' },
+            { key: '/ai-settings', icon: <ThunderboltOutlined />, label: 'AI Settings' },
             { key: '/bots', icon: <RobotOutlined />, label: 'Bots' },
             { key: '/prompts', icon: <FileTextOutlined />, label: 'Prompts' },
             { key: '/tools', icon: <ToolOutlined />, label: 'Tools' },

@@ -250,6 +250,20 @@ INSERT INTO config_entry (config_key, value_json, updated_by)
 SELECT 'privacy_notice', '{"en_US":"This chat is recorded.","ar_SA":"يتم تسجيل هذه المحادثة."}', 'seed'
 WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'privacy_notice');
 
+-- M3-T3.11 AI 依赖配置（含密钥，验证掩码与合并语义）
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'ai_llm', '{"provider":"openai","baseUrl":"https://api.openai.com/v1","apiKey":"sk-test-secret","modelSmall":"gpt-4.1-mini","modelMedium":"gpt-4.1","modelLarge":"gpt-4.1","modelFallback":"gpt-4.1-mini","temperature":0.2,"timeoutSeconds":30}', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'ai_llm');
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'ai_embedding', '{"provider":"dashscope","baseUrl":"https://dashscope.aliyuncs.com","apiKey":"sk-emb-secret","model":"text-embedding-v4","dims":1024}', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'ai_embedding');
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'ai_rerank', '{"enabled":true,"baseUrl":"https://dashscope.aliyuncs.com","apiKey":"","model":"qwen3.7-text-rerank","topN":6,"timeoutSeconds":2}', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'ai_rerank');
+INSERT INTO config_entry (config_key, value_json, updated_by)
+SELECT 'kb_settings', '{"retrievalTopN":20,"topKEach":40,"faqDirectThreshold":0.86,"faqSuggestThreshold":0.72,"chunkMaxTokens":600,"chunkOverlapTokens":80,"maxSuggestions":3}', 'seed'
+WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'kb_settings');
+
 INSERT INTO bot_version (id, bot_id, version, flow_ref, prompt_set_ref, model_policy_json,
                          thresholds_json, tools_json, handoff_rule_set_ref, snapshot_json,
                          status, published_at, created_by)
