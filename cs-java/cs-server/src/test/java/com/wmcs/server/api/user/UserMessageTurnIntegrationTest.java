@@ -33,6 +33,7 @@ class UserMessageTurnIntegrationTest {
   private static final ObjectMapper MAPPER = new ObjectMapper();
   private static final HttpServer PY;
   private static volatile boolean pyHealthy = true;
+  private static volatile boolean pyEmptyReply = false;
   private static volatile String lastPayload = "";
 
   static {
@@ -52,15 +53,23 @@ class UserMessageTurnIntegrationTest {
             exchange.sendResponseHeaders(200, 0);
             try (OutputStream out = exchange.getResponseBody()) {
               write(out, "message.started", "{\"messageId\":\"m1\"}");
-              write(out, "message.delta", "{\"messageId\":\"m1\",\"text\":\"Your parcel \"}");
-              write(out, "tool.step", "{\"name\":\"track_shipment\",\"status\":\"done\"}");
-              write(
-                  out,
-                  "message.completed",
-                  "{\"messageId\":\"m1\",\"locale\":\"en_US\",\"reply\":\"Your parcel is in transit.\","
-                      + "\"citations\":[{\"type\":\"article\",\"title\":\"Tracking\"}],"
-                      + "\"card\":{\"type\":\"tracking\",\"trackingNo\":\"UAE1\",\"statusCode\":\"in_transit\"},"
-                      + "\"slots\":{\"last_tracking_no\":\"UAE1\"}}");
+              if (pyEmptyReply) {
+                // 工具全失败等场景：Python 正常结束但 answer 为空
+                write(
+                    out,
+                    "message.completed",
+                    "{\"messageId\":\"m1\",\"locale\":\"en_US\",\"reply\":\"\"}");
+              } else {
+                write(out, "message.delta", "{\"messageId\":\"m1\",\"text\":\"Your parcel \"}");
+                write(out, "tool.step", "{\"name\":\"track_shipment\",\"status\":\"done\"}");
+                write(
+                    out,
+                    "message.completed",
+                    "{\"messageId\":\"m1\",\"locale\":\"en_US\",\"reply\":\"Your parcel is in transit.\","
+                        + "\"citations\":[{\"type\":\"article\",\"title\":\"Tracking\"}],"
+                        + "\"card\":{\"type\":\"tracking\",\"trackingNo\":\"UAE1\",\"statusCode\":\"in_transit\"},"
+                        + "\"slots\":{\"last_tracking_no\":\"UAE1\"}}");
+              }
             }
             exchange.close();
           });
@@ -213,6 +222,22 @@ class UserMessageTurnIntegrationTest {
       assertThat(body).contains("Sorry, I can't process your request right now.");
     } finally {
       pyHealthy = true;
+    }
+  }
+
+  /** M4-T4.2 演练修复：Python 正常结束但回复为空（工具全失败）→ Java 兜底话术而非空气泡。 */
+  @Test
+  void emptyPythonReplyFallsBackToJavaReply() throws Exception {
+    pyEmptyReply = true;
+    try {
+      String token = newToken();
+      String cid = createConversation(token);
+      String body = sendMessage(token, cid, "cmid-empty", "track UAE1000000001");
+      assertThat(body).contains("event: message.completed");
+      assertThat(body).contains("Sorry, I can't process your request right now.");
+      assertThat(body).contains("\"fallback\":true");
+    } finally {
+      pyEmptyReply = false;
     }
   }
 }

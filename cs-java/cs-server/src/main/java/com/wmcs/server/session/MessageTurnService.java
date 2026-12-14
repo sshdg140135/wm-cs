@@ -127,7 +127,8 @@ public class MessageTurnService {
           }
         }
       }
-      if (replyText == null) {
+      if (replyText == null || replyText.isBlank()) {
+        // 空回复（如工具全失败时 Python 返回空 answer）同样视为失败，走 Java 兜底话术
         fallback = true;
       }
     } catch (Exception e) {
