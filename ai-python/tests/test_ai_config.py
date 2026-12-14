@@ -68,6 +68,24 @@ def test_no_key_anywhere_disables_gateway():
     assert cfg.gateway_enabled is False
 
 
+def test_no_dashscope_key_disables_rerank_by_default():
+    """无 DashScope 密钥时即便后台 enabled=true 也不能构造重排器（否则每回合 2s 超时+告警噪音）。"""
+    cfg = merge_config({"ai_rerank": {"enabled": True}}, _settings(dashscope_api_key=""))
+    assert cfg.rerank_enabled is False
+
+
+def test_explicit_backend_disable_wins_but_key_enables_when_configured():
+    # 后台 enabled=false 优先
+    cfg = merge_config({"ai_rerank": {"enabled": False}}, _settings(dashscope_api_key="env-dash"))
+    assert cfg.rerank_enabled is False
+    # 后台配了重排密钥 → 启用
+    cfg2 = merge_config(
+        {"ai_rerank": {"enabled": True, "apiKey": "sk-rerank"}},
+        _settings(dashscope_api_key=""),
+    )
+    assert cfg2.rerank_enabled is True
+
+
 def test_backend_key_enables_gateway_without_env():
     cfg = merge_config({"ai_llm": {"apiKey": "sk-backend"}}, _settings(openai_api_key=""))
     assert cfg.gateway_enabled is True

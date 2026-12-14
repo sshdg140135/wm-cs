@@ -88,6 +88,7 @@ def merge_config(raw: dict[str, Any], settings: Any) -> AiRuntimeConfig:
     llm_key = pick(llm, "apiKey", settings.openai_api_key)
     emb_provider = pick(emb, "provider", settings.embedding_provider)
     emb_key = pick(emb, "apiKey", settings.dashscope_api_key)
+    rerank_key = pick(rer, "apiKey", settings.dashscope_api_key)
 
     return AiRuntimeConfig(
         gateway_enabled=bool(llm_key),
@@ -106,8 +107,9 @@ def merge_config(raw: dict[str, Any], settings: Any) -> AiRuntimeConfig:
         embedding_base_url=str(pick(emb, "baseUrl", settings.dashscope_base_url)),
         embedding_model=str(pick(emb, "model", settings.aliyun_embedding_model)),
         embedding_dims=_int(pick(emb, "dims", settings.embedding_dims), 1024),
-        rerank_enabled=bool(rer.get("enabled", True)),
-        rerank_api_key=pick(rer, "apiKey", settings.dashscope_api_key),
+        # 无密钥则无法调用远端重排（否则每回合带 Bearer 空串请求必败）；RRF 原序即降级路径
+        rerank_enabled=bool(rer.get("enabled", True)) and bool(rerank_key),
+        rerank_api_key=rerank_key,
         rerank_base_url=str(pick(rer, "baseUrl", settings.dashscope_base_url)),
         rerank_model=str(pick(rer, "model", settings.aliyun_rerank_model)),
         rerank_top_n=_int(rer.get("topN"), 6),
