@@ -61,7 +61,9 @@ public class AiConfigService {
   }
 
   /**
-   * 管理端更新：与现有值做浅合并；密钥字段为空串或掩码时保留原值，避免前端回写把密钥清掉。
+   * 管理端更新：与现有值做浅合并。
+   *
+   * <p>密钥字段语义：{@code null} = 显式清除（置空串）；空串或掩码 = 保留原值（防前端回写误清）。
    *
    * @return 打码后的最新值
    */
@@ -80,8 +82,11 @@ public class AiConfigService {
               String field = entry.getKey();
               JsonNode value = entry.getValue();
               boolean secret = SECRET_FIELDS.getOrDefault(key, List.of()).contains(field);
-              if (secret
-                  && (value.isNull() || value.asText().isEmpty() || MASK.equals(value.asText()))) {
+              if (secret && value.isNull()) {
+                merged.put(field, ""); // 显式清除
+                return;
+              }
+              if (secret && (value.asText().isEmpty() || MASK.equals(value.asText()))) {
                 return; // 保留原密钥
               }
               merged.set(field, value);

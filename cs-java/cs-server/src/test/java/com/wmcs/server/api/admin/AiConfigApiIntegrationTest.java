@@ -124,6 +124,55 @@ class AiConfigApiIntegrationTest {
     }
   }
 
+  /** T4.2 演练暴露：null = 显式清除密钥（空串/掩码仍是保留）。 */
+  @Test
+  void nullSecretClearsKeyWhileEmptyKeepsIt() throws Exception {
+    HttpHeaders auth = adminHeaders();
+    String original = "sk-test-secret";
+    try {
+      // 先确认当前已配置（种子 sk-test-secret）
+      JsonNode internalBefore =
+          objectMapper.readTree(
+              rest.exchange(
+                      "/internal/ai/config",
+                      HttpMethod.GET,
+                      new HttpEntity<>(internalHeaders()),
+                      String.class)
+                  .getBody());
+      assertThat(internalBefore.path("config").path("ai_llm").path("apiKey").asText())
+          .isEqualTo(original);
+
+      // null → 清除
+      ResponseEntity<String> cleared = putAi("ai_llm", "{\"value\":{\"apiKey\":null}}", auth);
+      assertThat(cleared.getStatusCode()).isEqualTo(HttpStatus.OK);
+      JsonNode internalAfterClear =
+          objectMapper.readTree(
+              rest.exchange(
+                      "/internal/ai/config",
+                      HttpMethod.GET,
+                      new HttpEntity<>(internalHeaders()),
+                      String.class)
+                  .getBody());
+      assertThat(internalAfterClear.path("config").path("ai_llm").path("apiKey").asText())
+          .isEmpty();
+
+      // 空串 → 保持空（不报错，不回填）
+      putAi("ai_llm", "{\"value\":{\"apiKey\":\"\"}}", auth);
+      JsonNode internalAfterEmpty =
+          objectMapper.readTree(
+              rest.exchange(
+                      "/internal/ai/config",
+                      HttpMethod.GET,
+                      new HttpEntity<>(internalHeaders()),
+                      String.class)
+                  .getBody());
+      assertThat(internalAfterEmpty.path("config").path("ai_llm").path("apiKey").asText())
+          .isEmpty();
+    } finally {
+      putAi("ai_llm", "{\"value\":{\"apiKey\":\"" + original + "\"}}", auth);
+    }
+  }
+
   @Test
   void newSecretReplacesOldOneAndFingerprintChanges() throws Exception {
     HttpHeaders auth = adminHeaders();
