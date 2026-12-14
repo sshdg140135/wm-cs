@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cs-server
+  labels: { app: cs-server }
+spec:
+  replicas: 2
+  selector:
+    matchLabels: { app: cs-server }
+  template:
+    metadata:
+      labels: { app: cs-server }
+    spec:
+      containers:
+        - name: cs-server
+          image: wmcs/cs-server
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: wm-cs-config
+          env:
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: MYSQL_PASSWORD } }
+            - name: JWT_SECRET
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: JWT_SECRET } }
+            - name: INTERNAL_TOKEN
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: INTERNAL_TOKEN } }
+          # cs-server 默认端口 8080，管理/用户统一走 healthz
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8080 }
+            initialDelaySeconds: 40
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "300m", memory: "512Mi" }
+            limits: { cpu: "1", memory: "1Gi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cs-server
+spec:
+  selector: { app: cs-server }
+  ports:
+    - port: 8080
+      targetPort: 8080

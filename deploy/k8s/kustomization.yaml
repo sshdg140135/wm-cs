@@ -1,0 +1,29 @@
+# wm-cs staging 部署清单（M4-T4.4，方案 §13.2）
+#
+# 前置（集群侧，一次性）：
+#   - 命名空间 wm-cs 与 Secret wm-cs-secrets（模板见 secret.example.yaml）
+#   - 托管依赖（MySQL 8 / Redis 7 / Elasticsearch 8 / RocketMQ 5）或自建，
+#     地址写进 wm-cs-config ConfigMap
+#   - 镜像推到可达 registry，更新 kustomization.yaml 的 newName/newTag
+#
+# 部署/更新：
+#   kubectl apply -k deploy/k8s
+#   kubectl -n wm-cs rollout status deploy/cs-server
+#
+# 本目录的校验（无需集群）：kubectl kustomize deploy/k8s
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: wm-cs
+resources:
+  - app-config.yaml
+  - cs-server.yaml
+  - ai-api.yaml
+  - ai-worker-cron.yaml
+  - ingress.yaml
+images:
+  - name: wmcs/cs-server
+    newName: registry.example.com/wmcs/cs-server
+    newTag: "0.1.0"
+  - name: wmcs/ai-python
+    newName: registry.example.com/wmcs/ai-python
+    newTag: "0.1.0"

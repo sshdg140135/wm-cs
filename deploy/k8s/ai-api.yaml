@@ -1,0 +1,52 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ai-api
+  labels: { app: ai-api }
+spec:
+  # T4.3 压测结论：Python 单进程为瓶颈，副本数先给 2（配合镜像内 --workers 2）
+  replicas: 2
+  selector:
+    matchLabels: { app: ai-api }
+  template:
+    metadata:
+      labels: { app: ai-api }
+    spec:
+      containers:
+        - name: ai-api
+          image: wmcs/ai-python
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: wm-cs-config
+          env:
+            - name: MYSQL_PASSWORD
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: MYSQL_PASSWORD } }
+            - name: OPENAI_API_KEY
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: OPENAI_API_KEY, optional: true } }
+            - name: DASHSCOPE_API_KEY
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: DASHSCOPE_API_KEY, optional: true } }
+            - name: INTERNAL_TOKEN
+              valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: INTERNAL_TOKEN } }
+          readinessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 20
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 8000 }
+            initialDelaySeconds: 40
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "500m", memory: "768Mi" }
+            limits: { cpu: "2", memory: "2Gi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ai-api
+spec:
+  selector: { app: ai-api }
+  ports:
+    - port: 8000
+      targetPort: 8000

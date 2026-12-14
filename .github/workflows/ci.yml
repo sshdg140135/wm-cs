@@ -110,3 +110,14 @@ jobs:
             echo "breaking check: $f"
             npx --yes oasdiff@latest breaking /tmp/base.yaml "$f"
           done
+  k8s:
+    name: K8s manifests (kustomize render)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Render deploy/k8s
+        run: |
+          kubectl version --client
+          kubectl kustomize deploy/k8s > /tmp/rendered.yaml
+          test -s /tmp/rendered.yaml
+          echo "rendered $(grep -c '^kind:' /tmp/rendered.yaml) resources"

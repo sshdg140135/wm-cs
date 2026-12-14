@@ -1,0 +1,20 @@
+# 非敏感配置（敏感项在 Secret：见 secret.example.yaml）
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: wm-cs-config
+data:
+  # ---- cs-server ----
+  MYSQL_URL: "jdbc:mysql://mysql.wm-cs.svc:3306/wmcs?useSSL=false&serverTimezone=UTC"
+  MYSQL_USER: "wmcs"
+  ROCKETMQ_NAMESRV: "rocketmq-namesrv.wm-cs.svc:9876"
+  MQ_ENABLED: "true"
+  AI_BASE_URL: "http://ai-api:8000"
+  # ---- ai-python（api / worker）----
+  MYSQL_DSN: "mysql+pymysql://wmcs:$(MYSQL_PASSWORD)@mysql.wm-cs.svc:3306/wmcs"
+  REDIS_URL: "redis://redis.wm-cs.svc:6379/0"
+  ES_URL: "http://elasticsearch.wm-cs.svc:9200"
+  JAVA_BASE_URL: "http://cs-server:8080"
+  ENV: "staging"
+  # 生产必须 dashscope；无 key 的 staging 可用 dev（伪向量）
+  EMBEDDING_PROVIDER: "dashscope"

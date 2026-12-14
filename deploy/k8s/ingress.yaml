@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: wm-cs
+  annotations:
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "120" # SSE 长连接
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"     # SSE 不缓冲
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: staging.wmcs.example.com
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: cs-server
+                port: { number: 8080 }
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: cs-server
+                port: { number: 8080 }
+  tls:
+    - hosts: [staging.wmcs.example.com]
+      secretName: wm-cs-tls

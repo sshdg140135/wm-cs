@@ -12,7 +12,7 @@
 | 项 | 值 |
 |---|---|
 | 当前里程碑 | **M4 上线（S6 切片进行中）** |
-| 当前任务 | 🔨 T4.3 压测（断点：staging 500 并发验收待 T4.4） |
+| 当前任务 | 🔨 T4.4 staging 部署（断点：清单已就绪，待集群/域名执行 apply 验收；T4.3 尾项依赖它） |
 | 累计进度 | **48 / 52**（另完成增补任务 T3.11，未计入总数） |
 | 最后更新 | 2026-12-14 |
 
@@ -199,7 +199,7 @@
 | ✅ | T4.1 | 内容准备：en_US / ar_SA 文章各 ≥6 篇、FAQ ≥15 条、欢迎语、隐私话术 | 覆盖查件 / 清关 / 时效 / 改派 / 禁运品 5 类 | T1.12 | M |
 | ✅ | T4.2 | 故障演练脚本：LLM 断 / ES 断 / 工具超时 三场景 + 降级验证记录 | 三场景均按 design.md §13.3 降级 | T3.2, T2.13 | S |
 | 🔨 | T4.3 | 压测：500 并发机器人会话（脚本已完成并跑本地基线；staging 验收待 T4.4 后执行） | P95 首 token ≤ 1.5s（staging） | T3.8 | M |
-| ☐ | T4.4 | staging K8s 部署：cs-server / ai-api / ai-worker + 探针 + Secret + 域名 | staging 域名可访问 | T3.10 | M |
+| 🔨 | T4.4 | staging K8s 部署：清单与镜像已就绪（kustomize 渲染入 CI）；断点：需用户提供 staging 集群/域名后 apply 并验收 | staging 域名可访问 | T3.10 | M |
 | ☐ | T4.5 | 上线 checklist + 72h 稳定性观察记录 | checklist 全部勾选 | T4.4 | S |
 
 ---
@@ -258,6 +258,7 @@
 | 2026-12-14 | T4.1 | 完成 | deploy/seed/seed.sql（12 篇文章 6 en/6 ar、15 条 FAQ 32 问法 30 答案、显式 id 幂等）、deploy/seed/reindex-kb.sh（新，种子内容重摄取 ES）、Makefile（kb-reindex）、ai-python/app/routers/rag.py（ingest/query/faq-match 入口配置刷新） | 覆盖 5 类：tracking（查件）/customs（清关）/delivery（时效）/address（改派）/restrictions（禁运品）+ exceptions（异常）+ 双语。修复两处遗留：① faq_variant 种子无显式 id 导致每次 db-seed 重复插入（本地曾积累 30 条），全部行补 id 并清理；② 种子直接写库绕过发布链路，新增 reindex-kb.sh 经 /internal/rag/ingest 灌 ES（27 次摄取全 ok，ES 32 FAQ 文档 + 36 chunk）。端到端验证：EN 清关问题 FAQ 直答命中；检索双语均召回。注：dev 伪向量对阿语义不敏感（无 key 环境局限，生产 dashscope 解决）。CI run 49230508204 全绿（5 job）。 |
 | 2026-12-14 | T4.2 | 完成 | deploy/drill/drill.py（新）, deploy/drill/last-run.md（演练记录）, cs-java/.../session/MessageTurnService.java（空回复兜底修复）, tests UserMessageTurnIntegrationTest（+1 用例） | 三场景对真实栈演练 3/3 通过（design.md §13.3）：A LLM 不可用（后台指向不可达端点+热重建）→ 知识问题降级 no_answer 模板；B ES 断（docker stop）→ 检索为空降级 no_answer 模板，ES 自动恢复；C 工具超时（故障开关）→ tool.step 失败事件 + Java 兜底话术。演练发现并修复：Python 正常结束但 reply 为空时 Java 不兜底（空回复事件流）；现空/空白 reply 同样走 fallbackReply，并补集成测试。脚本自动恢复现场（配置/ES/故障开关），结果写 last-run.md。CI run 49233052495 全绿（5 job）。 |
 | 2026-12-14 | T4.3 | 部分 | deploy/load/loadtest.py（新，httpx+asyncio 自包含，0 新依赖）, deploy/load/last-run.md（本地基线记录） | 脚本完成：每 VU 建会话+发 N 条消息走 SSE，测首 token/完整回合 P50/P95/P99 与错误率，阈值参数化（--p95-ms）。本地基线：1 并发 P95 1366ms（近预算）、10 并发 P95 2234ms、50 并发 P95 4019ms（错误率恒 0%）；直连 Python 50 并发同为 5s+，定位瓶颈在 Python 单进程（事件循环上同步 ES 调用串行化），非 Java。断点：方案 §13.1 的验收口径是 staging 500 并发，需 T4.4 部署后执行；改进建议（多 worker/线程池/真流式）记录于 last-run.md。 |
+| 2026-12-14 | T4.4 | 部分 | deploy/k8s/{kustomization,app-config,secret.example,cs-server,ai-api,ai-worker-cron,ingress}.yaml + README（全部新建）, cs-java/cs-server/Dockerfile（新）, ai-python/Dockerfile（新）, .dockerignore（新）, .github/workflows/ci.yml（+k8s render job） | 交付物就绪：multi-stage 镜像（JRE21 / uv 锁文件）、Deployment×2 副本（探针 /healthz）、CronJob 每日索引回灌、Ingress（SSE 关缓冲 120s 超时）、Secret 模板（密钥走 Secret，呼应 T3.11 后台化后仍以 Secret 为生产口径）。离线校验：kubectl kustomize 渲染 7 资源、镜像重写生效；docker build --check 两镜像无警告；CI 新增 k8s job 持续校验渲染。断点：本机无 k8s 集群（仅 kubectl 客户端），staging 域名验收与应用需集群资源。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。

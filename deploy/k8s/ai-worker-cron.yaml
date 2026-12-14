@@ -1,0 +1,32 @@
+# worker 角色（方案 §13.2）：app.worker 是 CLI 兜底（全量回灌），不是常驻服务。
+# 常规增量摄取由 cs-server 的 KbEventConsumer 完成；本 CronJob 每日兜底重建一次。
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: ai-worker-reindex
+spec:
+  schedule: "17 3 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      activeDeadlineSeconds: 3600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+            - name: ai-worker
+              image: wmcs/ai-python
+              command: ["python", "-m", "app.worker"]
+              envFrom:
+                - configMapRef:
+                    name: wm-cs-config
+              env:
+                - name: MYSQL_PASSWORD
+                  valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: MYSQL_PASSWORD } }
+                - name: DASHSCOPE_API_KEY
+                  valueFrom: { secretKeyRef: { name: wm-cs-secrets, key: DASHSCOPE_API_KEY, optional: true } }
+              resources:
+                requests: { cpu: "200m", memory: "512Mi" }
+                limits: { cpu: "1", memory: "1Gi" }
