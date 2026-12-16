@@ -31,7 +31,7 @@ class Settings(BaseSettings):
 
     # DashScope 原生 API：api key 鉴权（Bearer）；base_url 含地域端点
     dashscope_api_key: str = ""
-    dashscope_base_url: str = "https://dashscope.aliyuncs.com"
+    dashscope_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     embedding_dims: int = 1024
     # dashscope（生产默认）| dev（无 key 联调用的确定性伪向量，禁止用于生产）
     embedding_provider: str = "dashscope"

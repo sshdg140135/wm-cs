@@ -1,4 +1,4 @@
-"""T1.8 验收：阿里云 text-embedding-v4 客户端——批量 ≤10、重试、维度校验。"""
+"""T1.8 验收：text-embedding-v4 客户端（OpenAI 兼容协议）——批量 ≤10、重试、维度校验。"""
 
 import httpx
 import pytest
@@ -23,16 +23,12 @@ def _ok(request: httpx.Request) -> httpx.Response:
     import json
 
     body = json.loads(request.content)
-    texts = body["input"]["texts"]
+    texts = body["input"]
     return httpx.Response(
         200,
         json={
-            "output": {
-                "embeddings": [
-                    {"text_index": i, "embedding": [0.01] * 1024} for i in range(len(texts))
-                ]
-            },
-            "usage": {"total_tokens": len(texts) * 10},
+            "data": [{"index": i, "embedding": [0.01] * 1024} for i in range(len(texts))],
+            "usage": {"prompt_tokens": len(texts) * 10, "total_tokens": len(texts) * 10},
         },
     )
 
@@ -43,7 +39,7 @@ def test_batches_of_at_most_10() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         import json
 
-        calls.append(len(json.loads(request.content)["input"]["texts"]))
+        calls.append(len(json.loads(request.content)["input"]))
         return _ok(request)
 
     client = _client(handler)
@@ -82,7 +78,7 @@ def test_rejects_wrong_dimension() -> None:
         return httpx.Response(
             200,
             json={
-                "output": {"embeddings": [{"text_index": 0, "embedding": [0.1] * 768}]},
+                "data": [{"index": 0, "embedding": [0.1] * 768}],
             },
         )
 

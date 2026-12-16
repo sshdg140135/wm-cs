@@ -1,4 +1,7 @@
-"""T2.5 验收：qwen3.7-text-rerank 重排 top-20 → top-6；超时/失败降级为 RRF 顺序。"""
+"""T2.5 验收：qwen3.7-text-rerank 重排 top-20 → top-6（OpenAI 兼容协议）。
+
+超时/失败降级为 RRF 顺序。
+"""
 
 import httpx
 
@@ -25,16 +28,12 @@ def test_rerank_reorders_by_relevance_score() -> None:
         import json
 
         body = json.loads(request.content)
-        n = len(body["input"]["documents"])
+        n = len(body["documents"])
         # 反向打分：最后一条最相关
         results = [{"index": i, "relevance_score": 0.1 * (i + 1)} for i in range(n)]
         return httpx.Response(
             200,
-            json={
-                "output": {
-                    "results": sorted(results, key=lambda r: r["relevance_score"], reverse=True)
-                }
-            },
+            json={"results": sorted(results, key=lambda r: r["relevance_score"], reverse=True)},
         )
 
     chunks = _chunks(20)
@@ -75,11 +74,9 @@ def test_rerank_sends_query_and_documents() -> None:
         import json
 
         seen.update(json.loads(request.content))
-        return httpx.Response(
-            200, json={"output": {"results": [{"index": 0, "relevance_score": 1.0}]}}
-        )
+        return httpx.Response(200, json={"results": [{"index": 0, "relevance_score": 1.0}]})
 
     _ranker(handler).rerank(query="customs hold", chunks=_chunks(3), top_n=1)
-    assert seen["input"]["query"] == "customs hold"
-    assert len(seen["input"]["documents"]) == 3
+    assert seen["query"] == "customs hold"
+    assert len(seen["documents"]) == 3
     assert seen["model"] == "qwen3.7-text-rerank"

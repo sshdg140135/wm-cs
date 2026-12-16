@@ -1,5 +1,9 @@
 """检索重排（M2-T2.5，design.md §7.2 / §6.8）：阿里云 qwen3.7-text-rerank。
 
+协议（用户决策 2026-12-16）：所有环境统一走 OpenAI 兼容端点 `POST {base}/rerank`，
+请求 `{model, query, documents, top_n}`（jina/cohere 风格），
+响应 `results[{index, relevance_score}]`。
+
 - top-20 重排取 top-6；
 - 超时 / 5xx / 解析失败 → 降级为 RRF 原顺序（保证可用性优先于精度）。
 """
@@ -20,7 +24,7 @@ class AliyunReranker:
     def __init__(
         self,
         api_key: str,
-        base_url: str = "https://dashscope.aliyuncs.com",
+        base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1",
         model: str = RERANK_MODEL,
         client: httpx.Client | None = None,
         timeout: float = 2.0,
@@ -36,19 +40,20 @@ class AliyunReranker:
             return []
         documents = [c.get("content") or c.get("text") or "" for c in chunks]
         resp = self._client.post(
-            f"{self._base_url}/api/v1/services/rerank/text-rerank/text-rerank",
+            f"{self._base_url}/rerank",
             headers={"Authorization": f"Bearer {self._api_key}"},
             json={
                 "model": self._model,
-                "input": {"query": query, "documents": documents},
-                "parameters": {"return_documents": False, "top_n": top_n},
+                "query": query,
+                "documents": documents,
+                "top_n": top_n,
             },
             timeout=self._timeout,
         )
         if resp.status_code >= 500:
             raise RuntimeError(f"rerank upstream {resp.status_code}")
         resp.raise_for_status()
-        results = resp.json()["output"]["results"]
+        results = resp.json()["results"]
         out = []
         for r in results[:top_n]:
             chunk = dict(chunks[r["index"]])

@@ -1,4 +1,8 @@
-"""阿里云 DashScope text-embedding-v4 客户端（M1-T1.8）。
+"""阿里云 text-embedding-v4 客户端（M1-T1.8；OpenAI 兼容协议）。
+
+协议（用户决策 2026-12-16）：所有环境统一走 OpenAI 兼容端点 `POST {base}/embeddings`，
+请求 `{model, input: [text], dimensions}`，响应 `data[{index, embedding}]`。
+本机/公司网关（token.imile.com/v1）与 DashScope compat 模式均支持该形态。
 
 要点（方案 §6 / design.md §7.2）：
 - 批量 ≤10 条/请求（DashScope 限制），超出自动分片；
@@ -22,7 +26,7 @@ class AliyunEmbeddingClient:
     def __init__(
         self,
         api_key: str,
-        base_url: str = "https://dashscope.aliyuncs.com",
+        base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1",
         model: str = "text-embedding-v4",
         dims: int = 1024,
         client: httpx.Client | None = None,
@@ -53,22 +57,22 @@ class AliyunEmbeddingClient:
         for attempt in range(self._max_retries + 1):
             try:
                 resp = self._client.post(
-                    f"{self._base_url}/api/v1/services/embeddings/text-embedding/text-embedding",
+                    f"{self._base_url}/embeddings",
                     headers={
                         "Authorization": f"Bearer {self._api_key}",
                         "Content-Type": "application/json",
                     },
                     json={
                         "model": self._model,
-                        "input": {"texts": texts},
-                        "parameters": {"dimension": self._dims, "output_type": "dense"},
+                        "input": texts,
+                        "dimensions": self._dims,
                     },
                 )
                 if resp.status_code >= 500:
                     raise RuntimeError(f"embedding upstream {resp.status_code}: {resp.text[:200]}")
                 resp.raise_for_status()
                 body = resp.json()
-                items = sorted(body["output"]["embeddings"], key=lambda e: e.get("text_index", 0))
+                items = sorted(body["data"], key=lambda e: e.get("index", 0))
                 vectors = [e["embedding"] for e in items]
                 for v in vectors:
                     if len(v) != self._dims:

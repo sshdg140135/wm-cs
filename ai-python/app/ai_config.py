@@ -37,13 +37,13 @@ class AiRuntimeConfig:
 
     embedding_provider: str = "dashscope"
     embedding_api_key: str = ""
-    embedding_base_url: str = "https://dashscope.aliyuncs.com"
+    embedding_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     embedding_model: str = "text-embedding-v4"
     embedding_dims: int = 1024
 
     rerank_enabled: bool = True
     rerank_api_key: str = ""
-    rerank_base_url: str = "https://dashscope.aliyuncs.com"
+    rerank_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     rerank_model: str = "qwen3.7-text-rerank"
     rerank_top_n: int = 6
     rerank_timeout: float = 2.0
