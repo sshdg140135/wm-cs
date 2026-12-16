@@ -1,6 +1,5 @@
 import {
   WidgetApi,
-  type Citation,
   type ConversationInfo,
   type HistoryMessage,
   type Locale,
@@ -247,8 +246,7 @@ export class WmCsWidget extends HTMLElement {
   #appendHistory(m: HistoryMessage): void {
     const text = m.content.text ?? '';
     if (!text && !m.content.card) return;
-    const el = this.#appendBubble(m.senderType === 'user' ? 'user' : 'bot', text);
-    if (m.content.citations?.length) this.#renderCitations(el, m.content.citations);
+    this.#appendBubble(m.senderType === 'user' ? 'user' : 'bot', text);
     if (m.content.card) this.#renderTrackingCard(m.content.card);
   }
 
@@ -347,7 +345,6 @@ export class WmCsWidget extends HTMLElement {
       seq?: number;
       locale?: string;
       reply?: string;
-      citations?: Citation[];
       card?: TrackingCard | null;
     };
     switch (event.name) {
@@ -371,18 +368,13 @@ export class WmCsWidget extends HTMLElement {
         this.#renderToolStep(data.name ?? '', data.status ?? '');
         break;
       }
-      case 'citation': {
-        if (this.#current && data.title) {
-          this.#renderCitations(this.#current.el, [
-            { type: 'article', title: data.title, section: data.section },
-          ]);
-        }
+      // C 端不展示引用（用户决策：答案为王）；citation 事件照常接收、不渲染，
+      // 引用仍随 message.completed 落库，供坐席端溯源（design.md §7.2）
+      case 'citation':
         break;
-      }
       case 'message.completed': {
         if (this.#current) {
           this.#finishTyping(this.#current, data.reply);
-          if (data.citations?.length) this.#renderCitations(this.#current.el, data.citations);
         }
         if (data.card) this.#renderTrackingCard(data.card);
         if (data.seq != null) this.#lastSeq = data.seq;
@@ -437,22 +429,6 @@ export class WmCsWidget extends HTMLElement {
     }
     step.textContent = label;
     this.#els.messages.scrollTop = this.#els.messages.scrollHeight;
-  }
-
-  #renderCitations(bubbleEl: HTMLElement, citations: Citation[]): void {
-    const t = I18N[this.#locale];
-    const box = document.createElement('div');
-    box.className = 'citations';
-    const heading = document.createElement('span');
-    heading.textContent = `${t.sources}: `;
-    box.append(heading);
-    for (const c of citations) {
-      const chip = document.createElement('span');
-      chip.className = 'chip';
-      chip.textContent = [c.title ?? c.name ?? '', c.section ?? ''].filter(Boolean).join(' · ');
-      box.append(chip);
-    }
-    bubbleEl.after(box);
   }
 
   /** T3.6：查件富卡片（轨迹时间线 + 状态 + 预计送达；异常标记）。 */

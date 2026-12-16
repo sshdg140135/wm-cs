@@ -186,7 +186,7 @@ export const styles = `
   font-family: 'Noto Naskh Arabic', 'Segoe UI', Tahoma, var(--wmcs-font);
 }
 
-/* M3-T3.6：工具步骤态 / 引用来源 / 打字指示器 */
+/* M3-T3.6：工具步骤态 / 打字指示器 */
 .tool-step {
   align-self: flex-start;
   font-size: 12px;
@@ -196,24 +196,6 @@ export const styles = `
   border-radius: 999px;
   padding-block: 3px;
   padding-inline: 10px;
-}
-
-.citations {
-  align-self: flex-start;
-  max-inline-size: 82%;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  font-size: 11.5px;
-  color: var(--wmcs-muted);
-}
-.citations .chip {
-  background: color-mix(in srgb, var(--wmcs-primary) 7%, white);
-  border: 1px solid color-mix(in srgb, var(--wmcs-primary) 22%, white);
-  border-radius: 999px;
-  padding-block: 2px;
-  padding-inline: 8px;
 }
 
 .typing {

@@ -14,7 +14,7 @@
 | 当前里程碑 | **M4 上线（S6 切片进行中）** |
 | 当前任务 | 🔨 T4.4 staging 部署（断点：清单已就绪，待集群/域名执行 apply 验收；T4.3 尾项依赖它） |
 | 累计进度 | **48 / 52**（另完成增补任务 T3.11，未计入总数） |
-| 最后更新 | 2026-12-14 |
+| 最后更新 | 2026-12-16 |
 
 ---
 
@@ -262,6 +262,7 @@
 | 2026-12-14 | T4.5 | 部分 | .docs/launch-checklist.md（新） | checklist 五段：A 功能验收（6 项，本地已过）、B 内容就绪（4 项，B4 品牌占位替换上线前必做）、C 密钥/迁移（staging 执行）、D 性能/探针/SSE（依赖 T4.3 staging 压测）、E 观察/回滚/备份（72h 观察表已留）。断点：C/D/E 与 72h 观察需 staging 集群上线后执行。 |
 | 2026-12-14 | T3.11（修复） | 完成 | cs-java/.../config/AiConfigService.java, 测试 AiConfigApiIntegrationTest（+1 用例 nullSecretClearsKeyWhileEmptyKeepsIt） | 密钥显式清除语义：原实现下空串=保留原值，导致 T4.2 演练残留的假 key（sk-drill-invalid）无法经后台清除。现约定 null = 显式清除（置空串）、空串/掩码 = 保留原值；管理端用 null 清除。Java 51 测试全绿（含新增用例）。CI run 49241301767 全绿（6 job：Java/Python/Web×2/OpenAPI/K8s）。 |
 | 2026-12-14 | T3.11（修复 2） | 完成 | ai-python/app/ai_config.py（rerank_enabled 与密钥联动）, tests/test_ai_config.py（+2 用例） | 清除 LLM 密钥后实测发现：ai_rerank.enabled=true 但无 DashScope 密钥时仍构造重排器，每回合 `Bearer ` 空头请求必败并打 WARNING（2s 超时后降级 RRF）。现无重排密钥（后台/ env 皆空）时 rerank_enabled 强制 false，直接走 RRF 原序；后台配了重排密钥则按 enabled 生效。Python 170 测试全绿。CI run 49242650118 全绿（6 job）。 |
+| 2026-12-16 | T3.6（增补） | 完成 | web-widget/src/{element.ts,i18n/index.ts,styles/widget.css.ts}, ai-python/app/graph/nodes/rag_answer.py, .docs/dev-tasks.md（§5 登记） | C 端不再展示引用（用户决策，见 §5）：根因是 Python 对每条引用同时发独立 citation 事件并在 message.completed 带全量数组，Widget 两条路径都渲染且不去重，N 条引用渲染成 N+1 个 Sources 块（实测一次回复 9 块）。修复：Widget 移除引用渲染（-42 行，含 #renderCitations/i18n.sources/样式），citation 事件照常接收不渲染；rag_answer 提示词去掉「末尾附来源标题」改为自然归因（如"根据我们的运输政策"）。后端协议与 citations 落库不变，坐席/审计仍可溯源。验证：widget lint/tsc/build 通过，Python ruff + 170 测试全绿；浏览器实测知识问答与查件卡片均无引用块、正文无内联 Source。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -294,6 +295,7 @@
 | 2026-12-11 | 备注 | **E2E 的 CI 策略**：T3.10 Playwright 需要 5 个容器 + 两端进程，本切片仍只在本地验收（3 passed），CI 只跑 eslint；如需 CI 化，建议在 M4 增加 compose 起栈的 e2e job。 | 待 M4 决策 |
 | 2026-12-14 | 备注 | **种子内容与 ES 的一致性**：deploy/seed/seed.sql 直接写 MySQL，不经发布链路（RocketMQ→ingest），ES 不会有种子内容；`make kb-reindex`（deploy/seed/reindex-kb.sh）负责补摄取，需 Python 服务在跑。另：ai_embedding 种子的 provider 改留空（= 沿用环境变量），否则种子写死 dashscope 会覆盖本地 EMBEDDING_PROVIDER=dev 的联调兜底。 | 已执行 |
 | 2026-12-14 | 范围变更 | **AI 依赖配置后台化（用户直接要求）**：LLM 网关、重排模型、向量模型的配置从 env/Secret 扩展为「后台可配」。实现为 config_entry 四键（ai_llm/ai_embedding/ai_rerank/kb_settings），管理端密钥打码读写、内部接口明文下发，Python 30s TTL 指纹热重建。密钥默认留空 = 沿用 env/Secret（与原设计「密钥走 Secret」兼容）；若后台填入密钥则存储于 MySQL config_entry，与方案 §12.4「密钥不进数据库」存在张力，由用户决策接受——建议 staging/prod 继续用 Secret 注入（后台留空），后台仅管理非密钥字段。 | 已执行（用户确认） |
+| 2026-12-16 | 范围变更 | **C 端不再展示引用来源（用户直接决策）**：C 端用户只关心回答准确与否，不关心引用。Widget 移除 Sources 展示（含逐条 citation 事件与 message.completed 汇总两条渲染路径；引用重复渲染问题随之消除）；rag_answer 提示词去掉「正文末尾附来源标题」，改为自然归因（如"根据我们的运输政策"）且不列文档标题。后端协议与 citations 落库不变——坐席端/审计仍可完整溯源（design.md §7.2 本义："引用回传……坐席端可完整溯源；用户端**可**展示"）。design.md 措辞如需同步修订，另行登记。 | 已执行（用户确认） |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。
