@@ -20,8 +20,10 @@ class FakeToolClient:
 class FakeGateway:
     def __init__(self, text: str = "Your parcel is in transit.") -> None:
         self.text = text
+        self.messages: list[dict] = []
 
     async def chat(self, task: str, messages: list[dict], **kwargs) -> ChatResult:
+        self.messages = messages
         return ChatResult(text=self.text, model="m")
 
 
@@ -113,3 +115,51 @@ async def test_tracking_card_is_attached_for_track_shipment() -> None:
     assert out["card"]["type"] == "tracking"
     assert out["card"]["trackingNo"] == "UAE1000000002"
     assert out["card"]["exception"]["type"] == "customs_hold"
+
+
+# ---------- 运单不存在（2026-12-17 用户决策：正常结果，话术交给 LLM）----------
+
+
+async def test_not_found_result_goes_to_llm_for_wording() -> None:
+    """查无运单是正常结果：数据原样交给 LLM 组织话术，不算失败、不重试、不出卡片。"""
+    gateway = FakeGateway("We couldn't find a parcel with that tracking number.")
+    client = FakeToolClient([{"found": False, "trackingNo": "UAE9999999999"}])
+    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=gateway))
+    assert len(client.calls) == 1  # 不重试
+    assert out["answer"] == "We couldn't find a parcel with that tracking number."
+    assert "card" not in out or out.get("card") is None
+    done = [
+        e
+        for e in out["stream_events"]
+        if e["event"] == "tool.step" and e["data"]["status"] == "done"
+    ]
+    assert done, "not-found 是正常完成，不是 failed"
+    # LLM 必须能看到 notFound 标记，才能按"运单不存在"作答
+    sent = gateway.messages[-1]["content"]
+    assert "found" in sent and "false" in sent
+
+
+async def test_not_found_without_llm_uses_template() -> None:
+    """无 LLM 时用兜底模板说明运单不存在（按回复语言）。"""
+    client = FakeToolClient([{"found": False, "trackingNo": "12345"}])
+    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=None))
+    assert "UAE1000000001" not in out["answer"]
+    assert "12345" in out["answer"]
+
+
+async def test_not_found_template_arabic() -> None:
+    client = FakeToolClient([{"found": False, "trackingNo": "12345"}])
+    out = await tool_subgraph.run(_state(reply_lang="ar"), _deps(tool_client=client, gateway=None))
+    assert "12345" in out["answer"]
+    assert any("؀" <= ch <= "ۿ" for ch in out["answer"])
+
+
+async def test_estimate_without_tracking_no_keeps_generic_default() -> None:
+    """时效询问没给运单号：仍返回通用 3-5 天估算（Java 侧行为），不当作查无。"""
+    client = FakeToolClient([{"minDays": 3, "maxDays": 5}])
+    out = await tool_subgraph.run(
+        _state(intent="delivery_estimate", entities={}),
+        _deps(tool_client=client, gateway=None),
+    )
+    assert "3" in out["answer"] and "5" in out["answer"]
+    assert out.get("card") is None

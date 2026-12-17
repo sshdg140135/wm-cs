@@ -15,9 +15,10 @@ import org.springframework.stereotype.Service;
 /**
  * 工具运行时（M2-T2.13，方案 §7.5）：按 tool_definition 的 mode / mock_fault 执行工具。
  *
- * <p>Mock 运单号语料固定（评测可复用）：UAE1000000001 在途 / 0002 清关滞留 / 0003 派送失败 / 0004 已签收 / 0005 丢件； 其他返回
- * not_found。故障注入：none 正常、timeout 延迟后报错、error 直接报错、empty 返回空 data。 返回值遵循内部契约 {@code {ok, data} |
- * {ok:false, errorCode}}，不走统一 ApiResponse。
+ * <p>Mock 运单号语料固定（评测可复用）：UAE1000000001 在途 / 0002 清关滞留 / 0003 派送失败 / 0004 已签收 / 0005 丢件； 其他返回 {@code
+ * {found:false, trackingNo}}（查无运单是正常结果，2026-12-17：话术由 LLM 组织）。 故障注入：none 正常、timeout 延迟后报错、error
+ * 直接报错、empty 返回空 data。 返回值遵循内部契约 {@code {ok, data} | {ok:false, errorCode}}，不走统一
+ * ApiResponse。TOOL_NOT_FOUND 仅表示工具定义不存在（配置错误）。
  */
 @Service
 public class ToolRuntime {
@@ -91,9 +92,6 @@ public class ToolRuntime {
           case "list_exceptions" -> listExceptions(trackingNo);
           default -> null;
         };
-    if (data.has("not_found")) {
-      return Result.fail("TOOL_NOT_FOUND");
-    }
     return Result.ok(data);
   }
 
@@ -103,7 +101,9 @@ public class ToolRuntime {
     ObjectNode node = objectMapper.createObjectNode();
     String[] scenario = scenarioOf(trackingNo);
     if (scenario == null) {
-      node.put("not_found", true);
+      // 查无运单是正常结果（2026-12-17）：found=false 交给 LLM 组织话术，不当工具失败
+      node.put("found", false);
+      node.put("trackingNo", trackingNo == null ? "" : trackingNo);
       return node;
     }
     String statusCode = scenario[0];
@@ -156,6 +156,12 @@ public class ToolRuntime {
   private JsonNode estimateDelivery(String trackingNo, JsonNode params) {
     ObjectNode node = objectMapper.createObjectNode();
     String[] scenario = trackingNo == null ? null : scenarioOf(trackingNo);
+    // 未给运单号 = 通用时效询问（保持默认估算）；给了但查无此单 = found=false（同 track_shipment）
+    if (trackingNo != null && scenario == null) {
+      node.put("found", false);
+      node.put("trackingNo", trackingNo);
+      return node;
+    }
     String statusCode = scenario == null ? "in_transit" : scenario[0];
     switch (statusCode) {
       case "delivered" -> {
@@ -190,6 +196,12 @@ public class ToolRuntime {
 
   private JsonNode listExceptions(String trackingNo) {
     ObjectNode node = objectMapper.createObjectNode();
+    if (trackingNo != null && scenarioOf(trackingNo) == null) {
+      // 给了运单号但查无此单：与 track_shipment 一致返回 found=false
+      node.put("found", false);
+      node.put("trackingNo", trackingNo);
+      return node;
+    }
     ArrayNode exceptions = node.putArray("exceptions");
     String[] scenario = trackingNo == null ? null : scenarioOf(trackingNo);
     if (scenario != null) {

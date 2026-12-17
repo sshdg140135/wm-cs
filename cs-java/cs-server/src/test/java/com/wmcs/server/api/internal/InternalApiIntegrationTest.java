@@ -106,8 +106,10 @@ class InternalApiIntegrationTest {
     assertThat(failed.path("data").path("statusCode").asText()).isEqualTo("delivery_failed");
 
     JsonNode unknown = invoke("track_shipment", "UAE9999999999");
-    assertThat(unknown.path("ok").asBoolean()).isFalse();
-    assertThat(unknown.path("errorCode").asText()).isEqualTo("TOOL_NOT_FOUND");
+    // 2026-12-17 用户决策：查无运单是正常结果（found=false），话术交给 LLM；不再是 errorCode
+    assertThat(unknown.path("ok").asBoolean()).isTrue();
+    assertThat(unknown.path("data").path("found").asBoolean()).isFalse();
+    assertThat(unknown.path("data").path("trackingNo").asText()).isEqualTo("UAE9999999999");
   }
 
   @Test

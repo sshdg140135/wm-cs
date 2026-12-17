@@ -18,11 +18,22 @@ _TOOL_BY_INTENT = {
 _TOOL_SYSTEM = """You are a logistics support assistant. Explain the tool result to the user
 in {language}. Be precise and do not invent facts beyond the tool data. For exceptions,
 explain the likely cause and 2-3 actionable next steps. Keep it concise.
+If the tool data says "found": false, tell the user politely that no parcel was found for
+that tracking number and ask them to double-check the number (do not present it as a
+system error).
 """
 
 _DESCRIBE = {
     "en": "Status: {status}. Estimated delivery: {eta}.",
     "ar": "الحالة: {status}. التسليم المتوقع: {eta}.",
+}
+
+# 查无运单的兜底话术（无 LLM / 生成失败时用）
+_NOT_FOUND = {
+    "en": "We couldn't find a parcel with tracking number {no}. "
+    "Please double-check the number and try again.",
+    "zh": "我们没有查到运单号 {no} 对应的包裹，请核对运单号后再试。",
+    "ar": "لم نعثر على شحنة برقم التتبع {no}. يرجى التحقق من الرقم والمحاولة مرة أخرى.",
 }
 
 
@@ -32,6 +43,9 @@ def _describe(result: dict[str, Any], state: dict[str, Any]) -> str:
     lang = state.get("reply_lang") or "en"
     if not isinstance(result, dict):
         return json.dumps(result, ensure_ascii=False, default=str)
+    if result.get("found") is False:
+        # 查无运单：正常结果，话术说明运单不存在（LLM 不可用时的兜底）
+        return lang_template(_NOT_FOUND, state).format(no=result.get("trackingNo") or "—")
     status = result.get("status") or result.get("statusCode") or ""
     if result.get("minDays") is not None:
         text = f"{result.get('minDays')}-{result.get('maxDays')} days"
