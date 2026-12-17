@@ -8,13 +8,15 @@
 import { expect, test } from '@playwright/test';
 
 const OPEN = async (page: import('@playwright/test').Page) => {
-  const launcher = page.locator('wm-cs-widget').locator('.launcher');
   // Shadow DOM：使用 page.evaluate 触发（Playwright 对 shadow 内部选择器支持有限）
   await page.evaluate(() => {
     const w = document.querySelector('wm-cs-widget') as HTMLElement & { shadowRoot: ShadowRoot };
     (w.shadowRoot.querySelector('.launcher') as HTMLButtonElement).click();
   });
-  await expect(launcher).toBeVisible().catch(() => undefined);
+  await page.waitForFunction(() => {
+    const w = document.querySelector('wm-cs-widget') as HTMLElement & { shadowRoot: ShadowRoot };
+    return w.shadowRoot.querySelector('.panel')?.getAttribute('data-open') === 'true';
+  });
 };
 
 const send = async (page: import('@playwright/test').Page, text: string) => {
@@ -38,8 +40,14 @@ const bubbles = (page: import('@playwright/test').Page) =>
   });
 
 test.beforeEach(async ({ page }) => {
-  await page.goto('/');
+  // 相对路径：dev（Vite 根路径）与 staging（nginx /demo/）两套 baseURL 均正确解析
+  await page.goto('./');
   await page.waitForFunction(() => !!document.querySelector('wm-cs-widget'));
+  // staging 下等待 Widget 定义完成（widget.js 为普通 script，加载顺序在页面尾部）
+  await page.waitForFunction(() => {
+    const w = document.querySelector('wm-cs-widget') as HTMLElement & { shadowRoot: ShadowRoot };
+    return !!w?.shadowRoot?.querySelector('.launcher');
+  });
 });
 
 test('tracking card renders for a mock tracking number', async ({ page }) => {

@@ -14,6 +14,11 @@
       "runtimeArgs": ["run", "dev"],
       "port": 5173,
       "cwd": "web-console"
+    },
+    {
+      "name": "staging-web",
+      "url": "http://localhost:8088/",
+      "port": 8088
     }
   ]
 }

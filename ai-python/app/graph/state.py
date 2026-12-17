@@ -40,6 +40,7 @@ class BotState(TypedDict, total=False):
 
     # ---- 输出 ----
     answer: str
+    answer_streamed: bool  # answer 已生成时实时下发过 delta（T4.3 真流式；路由层不再重发）
     citations: list[dict[str, Any]]
     card: dict[str, Any] | None  # 查件富卡片（T3.6）：type=tracking + 轨迹
     handoff: dict[str, Any] | None

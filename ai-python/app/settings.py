@@ -1,7 +1,9 @@
 """环境变量配置（12-factor）：`.env` 由 pydantic-settings 自动加载（本地开发）。"""
 
 from functools import lru_cache
+from urllib.parse import quote_plus
 
+from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -12,7 +14,14 @@ class Settings(BaseSettings):
     env: str = "dev"
     log_level: str = "INFO"
 
-    mysql_dsn: str = "mysql+pymysql://root:root@localhost:3306/wmcs"
+    # 显式 MYSQL_DSN 优先；留空则用下面五个分片字段拼装（K8s 里密码单独走 Secret，
+    # ConfigMap 不支持 $(VAR) 展开，不能把密码写进 DSN 字符串）
+    mysql_dsn: str = ""
+    mysql_host: str = "localhost"
+    mysql_port: int = 3306
+    mysql_user: str = "root"
+    mysql_password: str = "root"
+    mysql_database: str = "wmcs"
     redis_url: str = "redis://localhost:6379/0"
     es_url: str = "http://localhost:9200"
     rocketmq_namesrv: str = "localhost:9876"
@@ -38,6 +47,15 @@ class Settings(BaseSettings):
 
     internal_token: str = "dev-internal-token"
     java_base_url: str = "http://localhost:8080"
+
+    @model_validator(mode="after")
+    def _assemble_dsn(self) -> "Settings":
+        if not self.mysql_dsn:
+            self.mysql_dsn = (
+                f"mysql+pymysql://{self.mysql_user}:{quote_plus(self.mysql_password)}"
+                f"@{self.mysql_host}:{self.mysql_port}/{self.mysql_database}"
+            )
+        return self
 
     def new_trace_id(self) -> str:
         import uuid

@@ -1,2 +1,17 @@
-# AI 平台 uv 镜像的多阶段构建说明补充：需在仓库根目录构建（见 deploy/k8s/README.md）
-# docker build -f ai-python/Dockerfile .
+# 构建上下文裁剪：镜像只依赖源码与锁文件（T4.4）
+# 注：宿主机的 .venv / node_modules / target 若进上下文，会让镜像巨大且污染容器内环境
+.git
+.github
+.docs
+.claude
+deploy/data
+**/node_modules
+**/dist
+**/target
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+web-widget/test-results
+web-widget/playwright-report
+*.log

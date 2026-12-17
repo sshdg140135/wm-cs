@@ -81,7 +81,22 @@ async def _stream(state: dict) -> AsyncIterator[str]:
 
     try:
         graph = build_graph(deps)
-        result = await graph.ainvoke(state)
+        # 真流式（T4.3）：rag_answer 在生成过程中经 custom stream 实时下发 answer.delta，
+        # 其余节点仍走状态；values 流拿到最终状态。
+        result: dict = {}
+        streamed_answer = ""
+        async for mode, payload in graph.astream(state, stream_mode=["custom", "values"]):
+            if mode == "values" and isinstance(payload, dict):
+                result = payload
+            elif (
+                mode == "custom"
+                and isinstance(payload, dict)
+                and payload.get("type") == "answer.delta"
+            ):
+                text = payload.get("text") or ""
+                if text:
+                    streamed_answer += text
+                    yield _event("message.delta", {"messageId": message_id, "text": text})
     except Exception as e:
         log.exception("graph execution failed")
         yield _event("error", {"code": "CS-AI-500", "message": str(e)})
@@ -95,9 +110,14 @@ async def _stream(state: dict) -> AsyncIterator[str]:
         yield _event(name, ev.get("data") or {})
 
     answer = result.get("answer") or ""
-    # 按段落切 delta，营造流式（真实逐 token 已在 rag_answer 内消费；此处统一对外协议）
-    for piece in _chunks(answer):
-        yield _event("message.delta", {"messageId": message_id, "text": piece})
+    # 未实时流式的分支（FAQ 直答/工具/兜底话术等）：整段按块下发，保持 Widget 只消费 delta 的协议。
+    # 已实时流式（rag_answer answer_streamed）则跳过，避免重复。
+    unsent = answer
+    if result.get("answer_streamed"):
+        unsent = answer[len(streamed_answer) :] if answer.startswith(streamed_answer) else ""
+    if unsent:
+        for piece in _chunks(unsent):
+            yield _event("message.delta", {"messageId": message_id, "text": piece})
 
     for citation in result.get("citations") or []:
         yield _event("citation", citation)

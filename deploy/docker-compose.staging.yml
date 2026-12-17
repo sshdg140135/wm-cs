@@ -1,0 +1,251 @@
+# staging 全栈（M4-T4.4）：本地 Docker VM 即 staging，与 deploy/k8s 同构。
+# 一键：bash deploy/staging/up.sh（首次自动生成 deploy/staging.env 随机密钥）
+# 组成：依赖（MySQL/Redis/RocketMQ/ES）+ 应用（cs-server/ai-api/web 静态站）+ 一次性作业（seed/reindex）
+name: wmcs-staging
+
+x-app-env: &app-env
+  MYSQL_HOST: mysql
+  MYSQL_PORT: "3306"
+  MYSQL_USER: wmcs
+  MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+  MYSQL_DATABASE: wmcs
+  REDIS_URL: redis://redis:6379/0
+  ES_URL: http://elasticsearch:9200
+  JAVA_BASE_URL: http://cs-server:8080
+  ROCKETMQ_NAMESRV: rocketmq-namesrv:9876
+  INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+  ENV: staging
+  # 生产必须 dashscope；无 key 的联调可设 dev（伪向量）。后台 ai_embedding.provider 非空时以后台为准。
+  EMBEDDING_PROVIDER: dashscope
+
+services:
+  # ---------- 依赖 ----------
+  mysql:
+    image: mysql:8.4
+    container_name: wmcs-stg-mysql
+    restart: unless-stopped
+    ports:
+      - "3307:3306"
+    environment:
+      MYSQL_DATABASE: wmcs
+      MYSQL_USER: wmcs
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      TZ: UTC
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+      start_period: 30s
+
+  redis:
+    image: redis:7
+    container_name: wmcs-stg-redis
+    restart: unless-stopped
+    ports:
+      - "6380:6379"
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  rocketmq-namesrv:
+    image: apache/rocketmq:5.3.0
+    container_name: wmcs-stg-rocketmq-namesrv
+    restart: unless-stopped
+    ports:
+      - "9877:9876"
+    environment:
+      JAVA_OPT_EXT: "-server -Xms256m -Xmx256m"
+    command: sh mqnamesrv
+    volumes:
+      - ./data-staging/rocketmq/namesrv-logs:/home/rocketmq/logs
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/9876' 2>/dev/null || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+
+  rocketmq-broker:
+    image: apache/rocketmq:5.3.0
+    container_name: wmcs-stg-rocketmq-broker
+    restart: unless-stopped
+    depends_on:
+      rocketmq-namesrv:
+        condition: service_healthy
+    ports:
+      # 仅调试用；容器间经 broker.staging.conf 的 brokerIP1=rocketmq-broker 直连 10911
+      - "10913:10911"
+    environment:
+      NAMESRV_ADDR: "rocketmq-namesrv:9876"
+      JAVA_OPT_EXT: "-server -Xms512m -Xmx512m"
+    command: sh mqbroker -c /home/rocketmq/broker.conf
+    volumes:
+      - ./rocketmq/broker.staging.conf:/home/rocketmq/broker.conf:ro
+      - ./data-staging/rocketmq/broker-store:/home/rocketmq/store
+      - ./data-staging/rocketmq/broker-logs:/home/rocketmq/logs
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/10911' 2>/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.15.3
+    container_name: wmcs-stg-es
+    restart: unless-stopped
+    ports:
+      - "9201:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: "-Xms768m -Xmx768m"
+      TZ: UTC
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+    volumes:
+      - es-data:/usr/share/elasticsearch/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs http://localhost:9200 >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+
+  # ---------- 应用 ----------
+  cs-server:
+    build:
+      context: ..
+      dockerfile: cs-java/cs-server/Dockerfile
+    image: wmcs/cs-server:0.1.0
+    container_name: wmcs-stg-cs-server
+    restart: unless-stopped
+    ports:
+      - "8081:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      rocketmq-broker:
+        condition: service_healthy
+    environment:
+      MYSQL_URL: jdbc:mysql://mysql:3306/wmcs?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+      MYSQL_USER: wmcs
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      # Spring Boot 默认 localhost:6379；容器里必须指向 redis 服务
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: "6379"
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN}
+      MQ_ENABLED: "true"
+      ROCKETMQ_NAMESRV: rocketmq-namesrv:9876
+      AI_BASE_URL: http://ai-api:8000
+      # 500 并发 SSE 回合会占满默认 Tomcat 工作线程（200），staging 上调
+      SERVER_TOMCAT_THREADS_MAX: "600"
+      # 每回合 2-3 次 DB 读写；默认池 10 在 500 并发下排队
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: "40"
+    healthcheck:
+      # Flyway 先于端口绑定执行：端口可连 ≈ 迁移已完成
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080' 2>/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+      start_period: 60s
+
+  ai-api:
+    build:
+      context: ..
+      dockerfile: ai-python/Dockerfile
+    image: wmcs/ai-python:0.1.0
+    container_name: wmcs-stg-ai-api
+    restart: unless-stopped
+    ports:
+      - "8001:8000"
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+      elasticsearch:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+    # 镜像默认 2 worker（K8s 两副本口径）；单机 staging 用 4 worker 摊平并发排队
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "4"]
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000' 2>/dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  web:
+    build:
+      context: ..
+      dockerfile: deploy/web/Dockerfile
+    image: wmcs/web:0.1.0
+    container_name: wmcs-stg-web
+    restart: unless-stopped
+    ports:
+      - "8088:80"
+    depends_on:
+      cs-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/healthz >/dev/null || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  # ---------- 一次性作业（--profile tools） ----------
+  db-seed:
+    profiles: ["tools"]
+    image: mysql:8.4
+    container_name: wmcs-stg-db-seed
+    depends_on:
+      cs-server:
+        condition: service_healthy
+    environment:
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+    volumes:
+      - ./seed/seed.sql:/seed/seed.sql:ro
+    # 必须显式 utf8mb4（阿语种子）
+    command: ["sh", "-c", "mysql --default-character-set=utf8mb4 -h mysql -uwmcs -p\"$$MYSQL_PASSWORD\" wmcs < /seed/seed.sql"]
+
+  reindex:
+    profiles: ["tools"]
+    image: wmcs/ai-python:0.1.0
+    container_name: wmcs-stg-reindex
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+      mysql:
+        condition: service_healthy
+    environment:
+      <<: *app-env
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      DASHSCOPE_API_KEY: ${DASHSCOPE_API_KEY:-}
+    command: ["python", "-m", "app.worker"]
+
+volumes:
+  mysql-data:
+  redis-data:
+  es-data:

@@ -1,0 +1,47 @@
+# wm-cs Web 站点（T4.4）：管理后台 SPA + Widget 演示 + /api 反代到 cs-server
+# 与 k8s 的 Ingress 同构：/api → cs-server，其余 → 静态文件
+#
+# 本文件是 envsubst 模板（官方镜像 /etc/nginx/templates 机制）：${NGINX_RESOLVER} 与
+# ${CS_UPSTREAM} 由环境变量注入（Dockerfile 默认 127.0.0.11 / http://cs-server:8080；
+# K8s 覆盖为 kube-dns 与 Service 地址）。proxy_pass 用变量形式，名称在请求时解析，
+# 上游缺席/重启不阻塞 nginx 启动。
+server {
+    listen 80;
+    server_name _;
+    client_max_body_size 20m;
+
+    resolver ${NGINX_RESOLVER} ipv6=off valid=10s;
+
+    # 用户端 SSE（发消息走 POST + event-stream）：关闭缓冲、长读超时
+    location /api/ {
+        set $cs_upstream ${CS_UPSTREAM};
+        proxy_pass $cs_upstream;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header Connection "";
+        proxy_buffering off;
+        proxy_cache off;
+        proxy_read_timeout 120s;
+        proxy_send_timeout 120s;
+    }
+
+    # Widget 产物（供业务方嵌入；演示页在 /demo/）
+    location /widget/ {
+        alias /usr/share/nginx/html/widget/;
+        add_header Cache-Control "public, max-age=300";
+    }
+
+    # 管理后台 SPA（react-router history 路由回退 index.html）
+    location / {
+        root /usr/share/nginx/html;
+        try_files $uri $uri/ /index.html;
+    }
+
+    location = /healthz {
+        return 200 "ok\n";
+        add_header Content-Type text/plain;
+    }
+}

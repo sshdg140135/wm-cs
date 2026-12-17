@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>wm-cs Widget Demo (staging)</title>
+    <style>
+      body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #1c2733; }
+      .hero { max-width: 720px; margin: 80px auto; padding: 0 24px; }
+      .hero h1 { font-size: 28px; }
+      .hero p { color: #64748b; line-height: 1.6; }
+      .tips { margin-top: 24px; padding: 16px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; }
+      .tips code { background: #f1f5f9; padding: 2px 6px; border-radius: 6px; }
+    </style>
+  </head>
+  <body>
+    <main class="hero">
+      <h1>Demo Host Page</h1>
+      <p>
+        This page simulates a customer website embedding the chat widget. It is served by the
+        staging web container; <code>/api</code> is proxied to cs-server (SSE streams unbuffered).
+      </p>
+      <div class="tips">
+        <p>Try asking:</p>
+        <ul>
+          <li>Where is my parcel UAE1000000002?</li>
+          <li>How long does delivery take?</li>
+          <li>مرحبا（切阿语后布局镜像）</li>
+        </ul>
+        <p>Admin console: <a href="/">/</a></p>
+      </div>
+    </main>
+
+    <!-- api-base 留空 = 同源（nginx /api → cs-server:8080） -->
+    <wm-cs-widget locale="en_US" brand="XX Logistics"></wm-cs-widget>
+
+    <script src="/widget/widget.js"></script>
+  </body>
+</html>

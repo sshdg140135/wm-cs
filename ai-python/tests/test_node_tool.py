@@ -47,15 +47,32 @@ def _state(**over) -> dict:
     return state
 
 
-async def test_tracking_status_calls_tool_and_explains() -> None:
+async def test_tracking_status_calls_tool_and_card_skips_llm() -> None:
+    # 有查件卡片时不再调 LLM 解释（T4.3：卡片自含轨迹/状态，LLM 解释是重复的网关延迟）
     client = FakeToolClient([{"statusCode": "in_transit", "events": []}])
-    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=FakeGateway()))
+    gateway = FakeGateway()
+    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=gateway))
     assert client.calls[0]["tool"] == "track_shipment"
     assert client.calls[0]["params"] == {"tracking_no": "UAE1000000001"}
-    assert out["answer"] == "Your parcel is in transit."
+    assert gateway.messages == []  # LLM 未被调用
+    assert out["answer"]  # 工具结果直述
+    assert out["card"]["statusCode"] == "in_transit"
     assert out["citations"][0]["type"] == "tool"
     events = [e["event"] for e in out["stream_events"]]
     assert "tool.step" in events
+
+
+async def test_tool_without_card_uses_llm_explanation() -> None:
+    # 无卡片的工具（时效估算）仍由 LLM 组织话术
+    client = FakeToolClient([{"minDays": 3, "maxDays": 5}])
+    gateway = FakeGateway("It usually takes 3-5 days.")
+    out = await tool_subgraph.run(
+        _state(intent="delivery_estimate"), _deps(tool_client=client, gateway=gateway)
+    )
+    assert client.calls[0]["tool"] == "estimate_delivery"
+    assert gateway.messages  # LLM 参与了组织
+    assert out["answer"] == "It usually takes 3-5 days."
+    assert out.get("card") is None
 
 
 async def test_delivery_estimate_maps_to_estimate_tool() -> None:
@@ -91,11 +108,22 @@ async def test_llm_explanation_failure_falls_back_to_tool_description() -> None:
         async def chat(self, task: str, messages: list[dict], **kwargs) -> ChatResult:
             raise RuntimeError("llm down")
 
-    client = FakeToolClient([{"statusCode": "delivered", "status": "Delivered"}])
-    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=BrokenGateway()))
-    # 生成失败 → 工具结果直述（可读文本，不泄露原始 JSON）
-    assert "Delivered" in out["answer"]
+    # 无卡片、无 LLM：未知状态码回落通用模板直述（不泄露原始 JSON）
+    client = FakeToolClient([{"statusCode": "customs_inspection", "status": "Customs inspection"}])
+    out = await tool_subgraph.run(
+        _state(intent="exception_status", entities={}),
+        _deps(tool_client=client, gateway=BrokenGateway()),
+    )
+    assert "Customs inspection" in out["answer"]
     assert not out["answer"].lstrip().startswith("{")
+
+
+async def test_known_status_uses_localized_text_without_llm() -> None:
+    # delivered 等已知状态码：本地化直述（无 LLM，也无原始英文字段）
+    client = FakeToolClient([{"statusCode": "delivered", "status": "Delivered"}])
+    out = await tool_subgraph.run(_state(), _deps(tool_client=client, gateway=None))
+    assert out["answer"] == "Your parcel has been delivered."
+    assert out["card"]["statusCode"] == "delivered"
 
 
 async def test_tracking_card_is_attached_for_track_shipment() -> None:

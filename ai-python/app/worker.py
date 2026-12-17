@@ -4,30 +4,50 @@
 - ES 索引重建后的全量回灌；
 - 生产事故后的兜底修复。
 
+AI 依赖配置（embedding 模型/密钥、切分参数）优先从 Java 内部接口读取（T3.11 后台化），
+Java 不可达时回落 env（与 api 进程的 AiConfigCache 语义一致）。
+
 用法：uv run python -m app.worker [--articles-only|--faq-only]
 """
 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import logging
 
-from app.embedding.factory import build_embedding
+from app.ai_config import AiRuntimeConfig, merge_config
+from app.embedding.factory import build_embedding_from
 from app.ingest.pipeline import IngestPipeline
 from app.ingest.repository import KnowledgeRepository
 from app.logging_setup import setup_logging
 from app.retrieval.es_client import EsClient
-from app.settings import get_settings
+from app.settings import Settings, get_settings
 
 log = logging.getLogger("app.worker")
 
 
-def build_pipeline() -> IngestPipeline:
-    s = get_settings()
+async def _load_runtime_config(s: Settings) -> AiRuntimeConfig:
+    """后台配置（Java）优先，失败回落 env（容器/Jobs 里 Java 尚未就绪也不阻塞重建）。"""
+    from app.java_client import JavaAiConfigClient
+
+    client = JavaAiConfigClient(base_url=s.java_base_url, internal_token=s.internal_token)
+    try:
+        raw = await client.fetch()
+        log.info("runtime config loaded from java (fingerprint=%s)", raw.get("fingerprint"))
+        return merge_config(raw, s)
+    except Exception as e:
+        log.warning("java ai config unavailable, using env: %s", e)
+        return merge_config({}, s)
+
+
+def build_pipeline(s: Settings, cfg: AiRuntimeConfig) -> IngestPipeline:
     return IngestPipeline(
         repo=KnowledgeRepository(s.mysql_dsn),
-        embedding=build_embedding(s),
+        embedding=build_embedding_from(cfg),
         es=EsClient(s.es_url),
+        chunk_max_tokens=cfg.chunk_max_tokens,
+        chunk_overlap_tokens=cfg.chunk_overlap_tokens,
     )
 
 
@@ -55,7 +75,15 @@ def main() -> None:
     parser.add_argument("--faq-only", action="store_true")
     args = parser.parse_args()
 
-    pipeline = build_pipeline()
+    cfg = asyncio.run(_load_runtime_config(s))
+    log.info(
+        "rebuild with provider=%s model=%s chunk=%d/%d",
+        cfg.embedding_provider,
+        cfg.embedding_model,
+        cfg.chunk_max_tokens,
+        cfg.chunk_overlap_tokens,
+    )
+    pipeline = build_pipeline(s, cfg)
     repo = KnowledgeRepository(s.mysql_dsn)
     try:
         if not args.faq_only:

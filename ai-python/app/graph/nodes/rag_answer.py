@@ -7,6 +7,7 @@ deps.gateway（LlmGateway）。生成内容以 message.delta 事件进入 stream
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 from typing import Any
@@ -67,12 +68,14 @@ async def run(state: dict, deps: Any) -> dict:
     citations: list[dict] = []
     if retriever is not None:
         try:
-            candidates = retriever.search(query, top_n=top_n)
+            # 检索客户端是同步的（ES/embedding），在线程池执行，避免阻塞事件循环
+            # （T4.3 压测结论：同步调用串行化是并发瓶颈的直接原因）
+            candidates = await asyncio.to_thread(retriever.search, query, top_n)
             if reranker is not None and candidates:
                 from app.retrieval.rerank import rerank_or_passthrough
 
-                chunks = rerank_or_passthrough(
-                    reranker, query=query, chunks=candidates, top_n=top_k_context
+                chunks = await asyncio.to_thread(
+                    rerank_or_passthrough, reranker, query, candidates, top_k_context
                 )
             else:
                 chunks = candidates[:top_k_context]
@@ -119,12 +122,41 @@ async def run(state: dict, deps: Any) -> dict:
             ],
             {"role": "user", "content": query},
         ]
+        # 真流式首 token（T4.3）：生成过程中经 LangGraph custom stream 实时下发 delta；
+        # 开头缓冲一段，避免 NO_ANSWER 哨兵被逐字泄漏给用户。节点在单元测试里被直接调用时
+        # get_stream_writer 不可用，退化为「整段生成后由路由层切块」（原行为）。
+        try:
+            from langgraph.config import get_stream_writer
+
+            writer = get_stream_writer()
+        except Exception:
+            writer = None
+        guard = True
+        buffer = ""
         try:
             async for chunk in gateway.stream(task="rag_answer", messages=messages):
                 if chunk.done:
                     answer = (chunk.result.text if chunk.result else "") or answer
-                elif chunk.delta:
-                    answer += chunk.delta
+                    continue
+                if not chunk.delta:
+                    continue
+                answer += chunk.delta
+                if writer is None:
+                    continue
+                if guard:
+                    buffer += chunk.delta
+                    stripped = buffer.lstrip()
+                    if re.match(r"(?i)^no_answer\b", stripped):
+                        continue  # 哨兵：不外发（结束时 groundedness=0 走 no_answer 分支）
+                    if len(stripped) >= 12:
+                        guard = False
+                        writer({"type": "answer.delta", "text": buffer})
+                else:
+                    writer({"type": "answer.delta", "text": chunk.delta})
+            if writer is not None and guard and buffer:
+                stripped = buffer.lstrip()
+                if not re.match(r"(?i)^no_answer\b", stripped):
+                    writer({"type": "answer.delta", "text": buffer})
         except Exception as e:
             log.warning("rag generation failed: %s", e)
             answer = ""
@@ -141,6 +173,8 @@ async def run(state: dict, deps: Any) -> dict:
         "citations": citations if answer else [],
         "answer": answer,
         "groundedness": groundedness,
+        # 已实时下发过 delta（真流式）：路由层不再按切块重发，避免重复
+        "answer_streamed": bool(answer) and writer is not None,
         "stream_events": [
             *state.get("stream_events", []),
             {

@@ -88,3 +88,44 @@ def test_rule_intent_detects_tracking_number() -> None:
     assert rule_intent("track UAE1000000002") == "tracking_status"
     assert rule_intent("where is UAE1000000002") == "tracking_status"
     assert rule_intent("when will UAE1000000002 arrive") == "delivery_estimate"
+
+
+class _FaqMatcher:
+    def __init__(self, decision: str = "direct") -> None:
+        self.decision = decision
+        self.calls = 0
+
+    def match(self, text: str):
+        self.calls += 1
+        from app.retrieval.faq import FaqResult
+
+        return FaqResult(
+            decision=self.decision,
+            faq_id="3" if self.decision == "direct" else None,
+            answer_md="Standard delivery takes 5-10 business days."
+            if self.decision == "direct"
+            else None,
+            score=0.93,
+        )
+
+
+async def test_faq_direct_skips_intent_llm() -> None:
+    gateway = FakeGateway([])
+    matcher = _FaqMatcher("direct")
+    deps = type("D", (), {"gateway": gateway, "faq_matcher": matcher})()
+    out = await run(_state("How long does delivery take?"), deps=deps)
+    assert gateway.calls == 0  # 跳过了意图分类 LLM
+    assert out["faq_hit"]["decision"] == "direct"
+    assert out["faq_hit"]["faq_id"] == "3"
+
+
+async def test_faq_miss_still_calls_intent_llm() -> None:
+    gateway = FakeGateway(['{"intent":"customs_duty"}'])
+    matcher = _FaqMatcher("miss")
+    deps = type("D", (), {"gateway": gateway, "faq_matcher": matcher})()
+    out = await run(_state("customs duty question"), deps=deps)
+    assert matcher.calls == 1
+    assert gateway.calls == 1
+    assert out["intent"] == "customs_duty"
+    # 预检结果回写（miss 也写），route 节点据此跳过重复匹配
+    assert out["faq_hit"]["decision"] == "miss"

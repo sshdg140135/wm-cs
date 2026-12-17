@@ -35,7 +35,12 @@ JAVA_HOME=D:/path/to/jdk21
 make env-check   # 查看当前工具链
 make lint        # 静态检查（Java / Python / 前端）
 make test        # 单元测试
+make staging     # 一键部署本地 staging 全栈（Docker VM 即 staging，与 K8s 清单同构）
+make loadtest    # 对 staging 压测（默认 500 并发，经 web 反代）
 ```
+
+staging 访问：管理后台 <http://localhost:8088/>（admin / admin123）、Widget 演示 <http://localhost:8088/demo/>。
+详见 [deploy/staging/README.md](deploy/staging/README.md)；生产目标形态见 [deploy/k8s/README.md](deploy/k8s/README.md)。
 
 ## 开发方式
 

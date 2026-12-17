@@ -37,10 +37,46 @@ _NOT_FOUND = {
 }
 
 
+# 状态码 → 本地化话术（卡片路径无 LLM 时的直述；英文状态码对用户不友好，T4.3）
+_STATUS_TEXT = {
+    "customs_hold": {
+        "en": "Your parcel is held by customs. Please provide the commercial invoice "
+        "so clearance can proceed.",
+        "ar": "شحنتك محتجزة لدى الجمارك حالياً. يرجى تقديم الفاتورة التجارية لإتمام التخليص.",
+        "zh": "您的包裹目前被海关扣留，请提供商业发票以完成清关。",
+    },
+    "delivery_failed": {
+        "en": "Delivery was attempted but failed. Please check the exception details "
+        "and reschedule.",
+        "ar": "تعذر تسليم الشحنة. يرجى مراجعة تفاصيل الاستثناء وإعادة جدولة التسليم.",
+        "zh": "派送失败，请查看异常详情并重新安排派送。",
+    },
+    "out_for_delivery": {
+        "en": "Your parcel is out for delivery and should arrive soon.",
+        "ar": "شحنتك قيد التوصيل ومن المتوقع وصولها قريباً.",
+        "zh": "您的包裹正在派送中，即将送达。",
+    },
+    "delivered": {
+        "en": "Your parcel has been delivered.",
+        "ar": "تم تسليم شحنتك.",
+        "zh": "您的包裹已签收。",
+    },
+    "in_transit": {
+        "en": "Your parcel is in transit.",
+        "ar": "شحنتك قيد النقل.",
+        "zh": "您的包裹在运输途中。",
+    },
+    "lost": {
+        "en": "This parcel appears to be lost. Our team will contact you about compensation.",
+        "ar": "يبدو أن الشحنة مفقودة. سيتواصل معك فريقنا بشأن التعويض.",
+        "zh": "包裹疑似丢失，我们会尽快联系您处理赔付。",
+    },
+}
+
+
 def _describe(result: dict[str, Any], state: dict[str, Any]) -> str:
     import json
 
-    lang = state.get("reply_lang") or "en"
     if not isinstance(result, dict):
         return json.dumps(result, ensure_ascii=False, default=str)
     if result.get("found") is False:
@@ -49,9 +85,22 @@ def _describe(result: dict[str, Any], state: dict[str, Any]) -> str:
     status = result.get("status") or result.get("statusCode") or ""
     if result.get("minDays") is not None:
         text = f"{result.get('minDays')}-{result.get('maxDays')} days"
-        return f"Estimated delivery: {text}." if lang != "ar" else f"التسليم المتوقع: {text}."
+        eta_lang = state.get("reply_lang") or "en"
+        return f"Estimated delivery: {text}." if eta_lang != "ar" else f"التسليم المتوقع: {text}."
     if not status:
         return json.dumps(result, ensure_ascii=False, default=str)
+    # 已知状态码：本地化直述；未知状态码回落通用模板
+    code = result.get("statusCode") or ""
+    known = _STATUS_TEXT.get(code)
+    if known:
+        answer = lang_template(known, state)
+        eta = result.get("estimatedDelivery")
+        if eta and code != "delivered":
+            eta_line = {"ar": f"التسليم المتوقع: {eta}.", "zh": f"预计送达：{eta}。"}.get(
+                state.get("reply_lang") or "", f"Estimated delivery: {eta}."
+            )
+            answer = f"{answer}\n{eta_line}"
+        return answer
     template = lang_template(_DESCRIBE, state)
     return template.format(status=status, eta=result.get("estimatedDelivery") or "—")
 
@@ -98,7 +147,23 @@ async def run(state: dict, deps: Any) -> dict:
     answer = ""
     import json
 
-    if gateway is not None:
+    # 查件富卡片（T3.6）：结构化结果随 message.completed.card 下发，Widget 渲染轨迹时间线
+    card: dict[str, Any] | None = None
+    if tool_code == "track_shipment" and isinstance(result, dict) and result.get("statusCode"):
+        card = {
+            "type": "tracking",
+            "trackingNo": result.get("trackingNo") or tracking_no,
+            "statusCode": result.get("statusCode"),
+            "status": result.get("status"),
+            "estimatedDelivery": result.get("estimatedDelivery"),
+            "events": result.get("events") or [],
+            "exception": result.get("exception"),
+        }
+
+    # 有卡片时不再调 LLM：卡片（轨迹/状态/ETA/异常）已完整呈现，LLM 解释属重复且把
+    # 每回合首 token 拖到网关延迟量级（T4.3 压测：tool_answer 860 次，均值 3.4s）。
+    # LLM 仅用于无卡片的工具（时效估算）或卡片缺失状态的边界场景。
+    if gateway is not None and card is None:
         messages = [
             {"role": "system", "content": _TOOL_SYSTEM.format(language=display_name(lang))},
             {
@@ -113,21 +178,8 @@ async def run(state: dict, deps: Any) -> dict:
         except Exception as e:
             log.warning("tool answer generation failed: %s", e)
     if not answer:
-        # 无 LLM（本地联调）或生成失败：用工具结果直述兜底（附状态与预计送达）
+        # 无 LLM（本地联调 / 卡片路径）或生成失败：用工具结果直述兜底（附状态与预计送达）
         answer = _describe(result, state)
-
-    # 查件富卡片（T3.6）：结构化结果随 message.completed.card 下发，Widget 渲染轨迹时间线
-    card: dict[str, Any] | None = None
-    if tool_code == "track_shipment" and isinstance(result, dict) and result.get("statusCode"):
-        card = {
-            "type": "tracking",
-            "trackingNo": result.get("trackingNo") or tracking_no,
-            "statusCode": result.get("statusCode"),
-            "status": result.get("status"),
-            "estimatedDelivery": result.get("estimatedDelivery"),
-            "events": result.get("events") or [],
-            "exception": result.get("exception"),
-        }
 
     return {
         "tool_calls": tool_calls,

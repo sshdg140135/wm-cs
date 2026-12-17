@@ -24,6 +24,8 @@ web-console/tsconfig.tsbuildinfo
 
 # deploy local data (docker bind mounts)
 deploy/data/
+deploy/data-staging/
+deploy/staging.env
 
 # ide / os
 .idea/

@@ -72,6 +72,10 @@ def _build_ai_deps(cfg: Any) -> object:
         log.warning("LLM apiKey 未配置（后台 ai_llm / 环境 OPENAI_API_KEY）：节点走规则/模板降级")
 
     embedding = build_embedding_from(cfg)
+    # T4.3：查询向量缓存（进程内 LRU + Redis；摄取批量路径不受影响）
+    from app.embedding.cache import CachingEmbedding
+
+    embedding = CachingEmbedding(embedding, cache=RedisCache(settings.redis_url))
     es = EsClient(settings.es_url)
     runtime_config_client = JavaRuntimeConfigClient(
         base_url=settings.java_base_url, internal_token=settings.internal_token

@@ -25,7 +25,11 @@ from app.graph.state import BotState
 
 
 def _sync(node, deps):
-    def _run(state: BotState) -> dict:
+    # T4.3：直接在当前事件循环执行，不经 LangGraph 的线程池往返
+    # （每个 astream 新建 ContextThreadPoolExecutor(max_workers=None)，每节点一次
+    # executor 提交在高并发下是显著开销）。这些节点均为纯 CPU 微操作，无阻塞 IO；
+    # 在同步节点内调用阻塞客户端（如 ES）必须自行 asyncio.to_thread 卸载。
+    async def _run(state: BotState) -> dict:
         return node.run(state, deps)
 
     return _run

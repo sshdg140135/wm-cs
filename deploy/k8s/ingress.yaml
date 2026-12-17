@@ -11,18 +11,20 @@ spec:
     - host: staging.wmcs.example.com
       http:
         paths:
+          # 同 compose 栈：/api → cs-server（web 容器的 nginx 配置仅在 compose 内生效）
           - path: /api
             pathType: Prefix
             backend:
               service:
                 name: cs-server
                 port: { number: 8080 }
+          # 管理后台 + Widget 演示
           - path: /
             pathType: Prefix
             backend:
               service:
-                name: cs-server
-                port: { number: 8080 }
+                name: web
+                port: { number: 80 }
   tls:
     - hosts: [staging.wmcs.example.com]
       secretName: wm-cs-tls

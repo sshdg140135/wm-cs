@@ -1,4 +1,4 @@
-.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs db-migrate db-seed kb-reindex build
+.PHONY: help env-check lint lint-java lint-py lint-web test dev dev-down dev-logs db-migrate db-seed kb-reindex build staging staging-down staging-logs loadtest
 
 # 可选：项目级环境覆盖（如 JAVA_HOME 指向 JDK 21），不纳入版本库
 -include .env.local
@@ -63,3 +63,17 @@ build:
 	cd cs-java && mvn -q -B package -DskipTests
 	cd web-console && npm run build
 	cd web-widget && npm run build
+
+# ---------- staging 全栈（M4-T4.4）：本地 Docker VM 即 staging，与 deploy/k8s 同构 ----------
+staging:
+	bash deploy/staging/up.sh
+
+staging-down:
+	docker compose -f deploy/docker-compose.staging.yml --env-file deploy/staging.env down
+
+staging-logs:
+	docker compose -f deploy/docker-compose.staging.yml --env-file deploy/staging.env logs -f
+
+# 压测（M4-T4.3）：STAGING=1 时经 web 反代（:8088），否则直连 cs-server
+loadtest:
+	cd ai-python && uv run python ../deploy/load/loadtest.py --base $${BASE:-http://localhost:8088} --concurrency $${CONCURRENCY:-500} --messages $${MESSAGES:-3}

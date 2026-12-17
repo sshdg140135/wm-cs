@@ -1,0 +1,47 @@
+# Web 静态站（M4-T4.4）：管理后台 + Widget 演示 + /api 反代（SSE 不缓冲）
+# 与 deploy/web/Dockerfile 对应；Ingress 的 /api 与 / 都指向本 Service。
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: web
+  labels: { app: web }
+spec:
+  replicas: 1
+  selector:
+    matchLabels: { app: web }
+  template:
+    metadata:
+      labels: { app: web }
+    spec:
+      containers:
+        - name: web
+          image: wmcs/web
+          ports:
+            - containerPort: 80
+          env:
+            # 镜像内 nginx 模板的 DNS 与上游（默认值适配 Docker compose；K8s 指向 Service）
+            - name: NGINX_RESOLVER
+              value: "kube-dns.kube-system.svc.cluster.local"
+            - name: CS_UPSTREAM
+              value: "http://cs-server:8080"
+          readinessProbe:
+            httpGet: { path: /healthz, port: 80 }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet: { path: /healthz, port: 80 }
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests: { cpu: "50m", memory: "64Mi" }
+            limits: { cpu: "200m", memory: "128Mi" }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: web
+spec:
+  selector: { app: web }
+  ports:
+    - port: 80
+      targetPort: 80

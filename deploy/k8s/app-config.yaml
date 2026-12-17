@@ -1,19 +1,27 @@
 # 非敏感配置（敏感项在 Secret：见 secret.example.yaml）
+# 注意：ConfigMap 不会展开 $(VAR)；密码类一律走 Secret → 环境变量，不拼进 DSN。
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: wm-cs-config
 data:
-  # ---- cs-server ----
-  MYSQL_URL: "jdbc:mysql://mysql.wm-cs.svc:3306/wmcs?useSSL=false&serverTimezone=UTC"
+  # ---- 依赖地址（托管服务替换为实际地址）----
+  MYSQL_HOST: "mysql.wm-cs.svc"
+  MYSQL_PORT: "3306"
   MYSQL_USER: "wmcs"
+  MYSQL_DATABASE: "wmcs"
+  REDIS_URL: "redis://redis.wm-cs.svc:6379/0"
+  ES_URL: "http://elasticsearch.wm-cs.svc:9200"
+  # ---- cs-server ----
+  MYSQL_URL: "jdbc:mysql://mysql.wm-cs.svc:3306/wmcs?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC"
+  # Spring Boot 默认 localhost:6379；容器里必须指向 redis 服务
+  SPRING_DATA_REDIS_HOST: "redis.wm-cs.svc"
+  SPRING_DATA_REDIS_PORT: "6379"
   ROCKETMQ_NAMESRV: "rocketmq-namesrv.wm-cs.svc:9876"
   MQ_ENABLED: "true"
   AI_BASE_URL: "http://ai-api:8000"
+  SERVER_TOMCAT_THREADS_MAX: "600"
   # ---- ai-python（api / worker）----
-  MYSQL_DSN: "mysql+pymysql://wmcs:$(MYSQL_PASSWORD)@mysql.wm-cs.svc:3306/wmcs"
-  REDIS_URL: "redis://redis.wm-cs.svc:6379/0"
-  ES_URL: "http://elasticsearch.wm-cs.svc:9200"
   JAVA_BASE_URL: "http://cs-server:8080"
   ENV: "staging"
   # 生产必须 dashscope；无 key 的 staging 可用 dev（伪向量）

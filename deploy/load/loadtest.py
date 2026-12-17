@@ -23,12 +23,23 @@ import httpx
 
 sys.stdout.reconfigure(encoding="utf-8")
 
+# 默认问题集：覆盖 FAQ 直答 / 检索+生成 / 工具调用 三条路径（忠实于真实流量构成）
 QUESTIONS = [
     "How can I track my parcel?",
     "My parcel is held at customs. What should I do?",
     "How long does delivery take?",
     "Can I change the delivery address after dispatch?",
     "Where is my parcel UAE1000000001?",
+]
+
+# 快路径问题集（--fast-path）：全部命中 FAQ 直答/规则/工具（含查件卡片），
+# 不触发云端意图分类与 RAG 生成。用于度量「系统与基础设施」容量上限；
+# 含 LLM 的真实构成见默认问题集的记录（受外部 LLM 网关延迟约束）。
+FAST_QUESTIONS = [
+    "How long does delivery take?",
+    "My parcel is held at customs. What should I do?",
+    "Where is my parcel UAE1000000002?",
+    "What items cannot be shipped?",
 ]
 
 
@@ -64,7 +75,7 @@ async def one_turn(client: httpx.AsyncClient, base: str, token: str, cid: str,
 
 
 async def one_vu(client: httpx.AsyncClient, base: str, messages: int,
-                 results: list, errors: list[int]) -> None:
+                 results: list, errors: list[int], bank: list[str]) -> None:
     try:
         r = await client.post(f"{base}/api/u/v1/sessions", json={"locale": "en_US"})
         token = r.json()["data"]["sessionToken"]
@@ -72,7 +83,7 @@ async def one_vu(client: httpx.AsyncClient, base: str, messages: int,
                               headers={"Authorization": f"Bearer {token}"})
         cid = r.json()["data"]["conversationId"]
         for i in range(messages):
-            ft, total, ok = await one_turn(client, base, token, cid, QUESTIONS[i % len(QUESTIONS)])
+            ft, total, ok = await one_turn(client, base, token, cid, bank[i % len(bank)])
             if not ok:
                 errors[0] += 1
             else:
@@ -95,6 +106,8 @@ async def main() -> int:
     parser.add_argument("--messages", type=int, default=3)
     parser.add_argument("--base", default="http://localhost:8080")
     parser.add_argument("--p95-ms", type=float, default=1500)
+    parser.add_argument("--fast-path", action="store_true",
+                        help="只用 FAQ/规则/工具快路径问题（不触发 LLM 生成；测系统容量）")
     args = parser.parse_args()
 
     limits = httpx.Limits(max_connections=args.concurrency + 10,
@@ -109,9 +122,10 @@ async def main() -> int:
         print(f"压测开始：{args.concurrency} 并发 × {args.messages} 条 = {total_messages} 回合")
         results: list[tuple[float | None, float]] = []
         errors = [0]
+        bank = FAST_QUESTIONS if args.fast_path else QUESTIONS
         started = time.perf_counter()
         await asyncio.gather(*[
-            one_vu(client, args.base, args.messages, results, errors)
+            one_vu(client, args.base, args.messages, results, errors, bank)
             for _ in range(args.concurrency)
         ])
         elapsed = time.perf_counter() - started

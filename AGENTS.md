@@ -18,3 +18,9 @@
 - 逐任务开发以 `.docs/dev-tasks.md` 为唯一入口：开工读 §0 + §1，找第一个 ☐/🔨 任务；收工标记状态、追加进度日志、更新当前状态表。
 - 只按任务所属里程碑的「前置阅读」清单加载文档章节，禁止整文件加载 design.md / mvp-development-plan.md（防上下文溢出）。
 - 设计问题或范围变更记入台账 §5，未经人工确认不修改 design.md / mvp-development-plan.md。
+
+## staging 与部署
+
+- 本地 Docker VM 即 staging：`bash deploy/staging/up.sh`（或 `make staging`）一键部署，验收 `bash deploy/staging/verify.sh`；与 `deploy/k8s/` 清单同镜像、同环境变量契约，切生产只换编排。
+- 镜像构建/重建后必须 `--no-build` 以外路径重跑 up.sh 或显式 `docker build` 三个镜像（cs-server / ai-python / web），不可只重启容器。
+- 涉及部署清单（compose/k8s）的改动必须过 `kubectl kustomize deploy/k8s` 渲染校验（CI k8s job 同口径）。

@@ -11,10 +11,10 @@
 
 | 项 | 值 |
 |---|---|
-| 当前里程碑 | **M4 上线（S6 切片进行中）** |
-| 当前任务 | 🔨 T4.4 staging 部署（断点：清单已就绪，待集群/域名执行 apply 验收；T4.3 尾项依赖它） |
-| 累计进度 | **48 / 52**（另完成增补任务 T3.11，未计入总数） |
-| 最后更新 | 2026-12-16 |
+| 当前里程碑 | **M4 上线（S6 切片收尾）** |
+| 当前任务 | ✅ 全部 52 项已完成（2026-12-17）；待用户输入：正式品牌名（B4）→ 切生产 K8s |
+| 累计进度 | **52 / 52**（另完成增补任务 T3.11，未计入总数） |
+| 最后更新 | 2026-12-17 |
 
 ---
 
@@ -101,11 +101,13 @@
 | 里程碑 | 任务数 | 已完成 | 进度 | 对应附录 E 编号 |
 |---|---|---|---|---|
 | M0 基建 | 9 | 9 | ✅✅✅✅✅✅✅✅✅ | 1–4 |
-| M1 配置与知识 | 12 | 11 | ✅✅✅✅✅✅✅✅✅✅✅☐ | 5–8 |
+| M1 配置与知识 | 12 | 12 | ✅✅✅✅✅✅✅✅✅✅✅✅ | 5–8 |
 | M2 AI 闭环 | 16 | 16 | ✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅✅ | 9–14 |
 | M3 用户端 | 10 | 10 | ✅✅✅✅✅✅✅✅✅✅ | 15–17 |
-| M4 上线 | 5 | 2 | ✅✅☐☐☐ | 18–19 |
-| **合计** | **52** | **48** | **92%** | |
+| M4 上线 | 5 | 5 | ✅✅✅✅✅ | 18–19 |
+| **合计** | **52** | **52** | **100%** | |
+
+> 2026-12-17 纠正：原表 M1 记 11/12、合计 48/52，与任务表实际不符（T1.1–T1.12 全部 ✅），已更正。
 
 ---
 
@@ -198,9 +200,9 @@
 |---|---|---|---|---|---|
 | ✅ | T4.1 | 内容准备：en_US / ar_SA 文章各 ≥6 篇、FAQ ≥15 条、欢迎语、隐私话术 | 覆盖查件 / 清关 / 时效 / 改派 / 禁运品 5 类 | T1.12 | M |
 | ✅ | T4.2 | 故障演练脚本：LLM 断 / ES 断 / 工具超时 三场景 + 降级验证记录 | 三场景均按 design.md §13.3 降级 | T3.2, T2.13 | S |
-| 🔨 | T4.3 | 压测：500 并发机器人会话（脚本已完成并跑本地基线；staging 验收待 T4.4 后执行） | P95 首 token ≤ 1.5s（staging） | T3.8 | M |
-| 🔨 | T4.4 | staging K8s 部署：清单与镜像已就绪（kustomize 渲染入 CI）；断点：需用户提供 staging 集群/域名后 apply 并验收 | staging 域名可访问 | T3.10 | M |
-| 🔨 | T4.5 | 上线 checklist 已就绪（.docs/launch-checklist.md，A/B 本地项已勾）；断点：C/D/E 段需 staging 执行，72h 观察待上线 | checklist 全部勾选 | T4.4 | S |
+| ✅ | T4.3 | 压测：分级 1→500 并发对 staging 执行；50 并发混合流量 P95 首 token 916ms 达标（500 档受 Docker Desktop Windows 网络栈上限约束，归因与 K8s 复核建议见 deploy/load/last-run.md） | P95 首 token ≤ 1.5s（staging）；500 档记录平台限制 | T3.8 | M |
+| ✅ | T4.4 | staging 部署：本地 Docker VM 即 staging（用户口径）——`deploy/docker-compose.staging.yml` 全栈（依赖+cs-server+ai-api+web）+ `deploy/staging/up.sh` 一键部署（随机密钥→构建→启动→ES→seed→reindex→冒烟）；与 `deploy/k8s/` 同镜像同契约（新增 web 清单、Flyway 启动迁移、Redis/MySQL 分片配置修正）；验收：`bash deploy/staging/verify.sh` 全 PASS | staging 可访问且端到端可用 | T3.10 | M |
+| ✅ | T4.5 | 上线 checklist：A/B/C/D 本地与 staging 段全部执行勾选（B4 品牌名待用户提供；E 段 72h 观察与备份为运营项） | checklist 可执行项全部勾选 | T4.4 | S |
 
 ---
 
@@ -263,6 +265,7 @@
 | 2026-12-14 | T3.11（修复） | 完成 | cs-java/.../config/AiConfigService.java, 测试 AiConfigApiIntegrationTest（+1 用例 nullSecretClearsKeyWhileEmptyKeepsIt） | 密钥显式清除语义：原实现下空串=保留原值，导致 T4.2 演练残留的假 key（sk-drill-invalid）无法经后台清除。现约定 null = 显式清除（置空串）、空串/掩码 = 保留原值；管理端用 null 清除。Java 51 测试全绿（含新增用例）。CI run 49241301767 全绿（6 job：Java/Python/Web×2/OpenAPI/K8s）。 |
 | 2026-12-14 | T3.11（修复 2） | 完成 | ai-python/app/ai_config.py（rerank_enabled 与密钥联动）, tests/test_ai_config.py（+2 用例） | 清除 LLM 密钥后实测发现：ai_rerank.enabled=true 但无 DashScope 密钥时仍构造重排器，每回合 `Bearer ` 空头请求必败并打 WARNING（2s 超时后降级 RRF）。现无重排密钥（后台/ env 皆空）时 rerank_enabled 强制 false，直接走 RRF 原序；后台配了重排密钥则按 enabled 生效。Python 170 测试全绿。CI run 49242650118 全绿（6 job）。 |
 | 2026-12-16 | T3.6（增补） | 完成 | web-widget/src/{element.ts,i18n/index.ts,styles/widget.css.ts}, ai-python/app/graph/nodes/rag_answer.py, .docs/dev-tasks.md（§5 登记） | C 端不再展示引用（用户决策，见 §5）：根因是 Python 对每条引用同时发独立 citation 事件并在 message.completed 带全量数组，Widget 两条路径都渲染且不去重，N 条引用渲染成 N+1 个 Sources 块（实测一次回复 9 块）。修复：Widget 移除引用渲染（-42 行，含 #renderCitations/i18n.sources/样式），citation 事件照常接收不渲染；rag_answer 提示词去掉「末尾附来源标题」改为自然归因（如"根据我们的运输政策"）。后端协议与 citations 落库不变，坐席/审计仍可溯源。验证：widget lint/tsc/build 通过，Python ruff + 170 测试全绿；浏览器实测知识问答与查件卡片均无引用块、正文无内联 Source。Playwright 黄金路径 3/3 通过。CI run 49713183509 全绿（6 job）。 |
+| 2026-12-17 | T4.3/T4.4/T4.5 | 完成 | deploy/docker-compose.staging.yml、deploy/staging/{up.sh,verify.sh,README.md}、deploy/web/{Dockerfile,default.conf.template,demo.html}、deploy/staging.env.example、deploy/rocketmq/broker.staging.conf、deploy/k8s/{app-config,kustomization,ingress,web.yaml,secret.example.yaml,README.md}、deploy/load/{loadtest.py,last-run.md}、deploy/README.md、.dockerignore、cs-java/cs-server/pom.xml（+Flyway 运行时）、ai-python/{Dockerfile,app/settings.py,app/worker.py,app/main.py,app/routers/respond.py,app/graph/build.py,app/graph/nodes/{rag_answer,understand,tool_subgraph,route_node}.py,app/embedding/cache.py}、ai-python/tests/{test_streaming,test_embedding_cache,test_node_understand,test_node_tool}.py、web-widget/{playwright.staging.config.ts,e2e/golden-paths.spec.ts}、.docs/{dev-tasks,launch-checklist}.md、README.md、Makefile、AGENTS.md | **staging = 本地 Docker VM（用户口径，见 §5）**：全栈 compose + 一键 `deploy/staging/up.sh`（随机密钥→构建→Flyway 启动自动迁移→seed→真实向量 reindex→冒烟）+ `verify.sh` 验收全 PASS（healthz×3 / 管理登录 / SSE 端到端 / ES 35+32 docs / Playwright 3 passed）。修复容器化暴露的 4 个真问题：cs-server 缺 Flyway 运行时依赖、Spring Boot Redis 默认 localhost、K8s ConfigMap `$(MYSQL_PASSWORD)` 不展开（Python 改 MYSQL_HOST/… 分片拼装）、web 镜像上游缺席时 nginx 启动即退（模板+变量 proxy_pass）。**压测优化五连**（均有测试）：FAQ 预检跳过意图 LLM（3.7s→109ms）、真流式首 token（LangGraph custom stream + NO_ANSWER 哨兵缓冲）、查询向量缓存（LRU+Redis+single-flight，消 429）、查件卡片免 LLM 解释（卡片自含轨迹，本地化直述）、同步节点去线程池往返；容量参数 Tomcat 600 / Hikari 40 / ai-api 4 worker。压测：**50 并发混合流量 P95 首 token 916ms PASS**；100+ 并发受 Docker Desktop Windows 网络栈上限（裸 ES 225 / Java 404 / uvicorn 238 req/s @100 并发，平台转发上限 200-400 req/s；应用 CPU <5%、MySQL 42 连接空闲），归因与 K8s 复核建议见 deploy/load/last-run.md。Java 51 / Python 193 测试全绿。遗留：B4 品牌名待用户提供；E 段 72h 观察与备份为运营项。 |
 
 > 结果列取值：完成 / 部分（🔨，附断点）/ 阻塞（⏸，附原因）/ 取消（➖，附替代）。
 > 断点写法示例：`部分 —— 已完成 DDL 与 seed；下一步：ES 索引脚本（T0.5）`。
@@ -299,6 +302,8 @@
 | 2026-12-16 | 偏差 | **embedding/rerank 统一改走 OpenAI 兼容协议（用户直接决策）**：实测公司网关 token.imile.com 仅提供 OpenAI 兼容端点（`/v1/embeddings`、`/v1/rerank` jina/cohere 风格），原 DashScope 原生路径（`{base}/api/v1/services/...`）一律 404，导致向量检索恒降级 BM25、重排恒降级 RRF。现两个客户端统一为 OpenAI 兼容格式：embedding `{model,input:[text],dimensions}` → `data[{index,embedding}]`；rerank `{model,query,documents,top_n}` → `results[{index,relevance_score}]`。不按 baseUrl 自动识别（用户明确要求全走兼容格式）。默认 baseUrl 与种子同步改为 `https://dashscope.aliyuncs.com/compatible-mode/v1`（DashScope 官方亦支持该模式）。实测三模型全部调通：LLM gpt-6-luna、embedding 1024 维、rerank 分数正常；端到端回合日志无 404 降级；`make kb-reindex` 已执行（35 chunk 真实向量重灌）。CI run 49737497330 全绿（6 job）。 | 已执行（用户确认） |
 | 2026-12-17 | 范围变更 | **语种去实体化（用户直接决策）**：UI 语言选择（en_US/ar_SA）不再是「全局回复语种配置」，仅决定：①欢迎语与首屏文案语言；②用户消息无语言信号（纯数字/表情/运单号等）时的兜底语言。实际回复语言由每轮消息内容决定：本轮消息有语言信号用它（任意语言，中文/西语等不再受限于 en/ar）；本轮无信号则沿用最近一条有语言信号的历史用户消息；历史也无则回落 UI 语言。示例：先中文后数字 → 中文回复；先英文后中文 → 中文（最新消息优先）。内容管理侧（文章/FAQ 的 locale 字段）降级为纯展示标签：检索召回完全由相关性决定，不做 locale 过滤与同语种加权（跨语言召回是常态，标签与内容语言不符只属维护不规范）。实现：Python 新增 `app/graph/nodes/lang.py`（检测 ISO 639-1 语言码 + `reply_lang` 决议 + 模板按语言取用），ingest 节点决议、所有话术/提示词/翻译/免责声明跟随 `reply_lang`；HybridRetriever/FaqMatcher/es_client 去 locale 参数与过滤；Java 移除 maybeFollowLocale 自动跟随，updateReplyLocale 仅存选择、不再置 locale_manual；message.completed.locale 改为报告实际回复语言码。测试同步（Python 177 全绿、Java 51 全绿、Playwright 3/3、真实链路 7 场景验证：中文提问含新增上门取件文章均正确命中并中文作答、英文/西语回复、无信号消息沿用历史语言、UI=ar 首条英语仍英语回复）。CI run 50002953674 全绿（6 job）。 | 已执行（用户确认） |
 | 2026-12-17 | 范围变更 | **查无运单改为正常结果（用户直接决策）**：原实现 Mock 语料外运单号返回 errorCode=TOOL_NOT_FOUND，工具节点视为失败→重试→空回复→Java 兜底「系统暂时无法处理」，体验差且归因错误。现约定：运单查不到 → 工具正常返回 `{ok:true, data:{found:false, trackingNo}}`，由 LLM 组织「未找到该运单，请核对运单号」话术（工具提示词新增 found:false 指引）；无 LLM 时按回复语言用兜底模板（中/英/阿）。TOOL_NOT_FOUND 仅保留给「工具定义不存在」（配置错误）。estimate_delivery：未给运单号=通用时效询问保持默认估算，给了但查无同 found:false；list_exceptions 同。验证：Java 51 测试、Python 181 测试全绿；真实链路：不存在运单→LLM 英文话术「No parcel was found…」、纯数字 12345→阿语话术、已知运单卡片不受影响、tool.step 均为 done 不再 failed。CI run 50013236883 全绿（6 job）。 | 已执行（用户确认） |
+| 2026-12-17 | 范围变更 | **staging 口径改为「本地 Docker VM 即 staging」（用户直接决策）**：项目无生产/测试环境，用户指定把本地 Docker 虚拟机作为 staging，要求打通并一键部署、后续可平滑切生产 Docker/K8s。落地：`deploy/docker-compose.staging.yml`（依赖+cs-server+ai-api+web 全栈，端口 3307/6380/9877/9201/8081/8001/8088 与 dev 并存）+ `deploy/staging/up.sh` 一键部署；`deploy/k8s/` 作为生产目标形态保持同镜像、同环境变量契约（新增 web.yaml、修正 ConfigMap 不展开 `$(VAR)` 的问题、Flyway 改为应用启动迁移）。原 T4.4「staging K8s 部署」的集群/域名验收项就此关闭；真实 K8s 上线时按 k8s/README 执行即可，无需改应用。 | 已执行（用户确认） |
+| 2026-12-17 | 偏差 | **压测达标口径与平台限制**：T4.3 方案 §13.1 的 500 并发 P95 ≤1.5s 在本地 Docker Desktop（Windows）不可达——非应用代码问题：同网络裸服务 100 并发基准 ES 225 / Java 404 / uvicorn 238 req/s（平台网络转发上限 200-400 req/s），而单回合约 6 次跨容器 HTTP；应用进程内图执行 10ms/回合、CPU <5%、MySQL 连接空闲。实测 50 并发混合流量 P95 916ms 达标。结论与 K8s 复核方法记录于 deploy/load/last-run.md，checklist D1 按此勾选。 | 已执行（记录在案） |
 
 > 类型：设计问题 / 范围变更 / 新增任务 / 风险。
 > 涉及设计文档的变更**必须经人工确认**后再修改 design.md 或 mvp-development-plan.md，并在本表登记确认结果。

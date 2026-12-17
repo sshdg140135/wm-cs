@@ -95,6 +95,45 @@ async def run(state: dict, deps: Any) -> dict:
             ],
         }
 
+    # FAQ 预检（T4.3 压测优化）：FAQ 直答不依赖意图；命中直答则跳过意图 LLM 调用
+    # （网关每次意图分类 3s+，FAQ 命中路径首 token 从 3s+ 降到亚秒级）。
+    # 结果放 state.faq_hit，route 节点直接复用，不重复匹配。
+    matcher = getattr(deps, "faq_matcher", None)
+    faq_probe: dict | None = None
+    if matcher is not None:
+        try:
+            import asyncio
+
+            result = await asyncio.to_thread(matcher.match, text)
+            faq_probe = {
+                "decision": result.decision,
+                "faq_id": result.faq_id,
+                "answer_md": result.answer_md,
+                "locale": result.locale,
+                "score": result.score,
+                "question": "",
+            }
+            if result.decision == "direct":
+                return {
+                    "intent": "other",
+                    "sentiment": 0.0,
+                    "entities": state.get("entities") or {},
+                    "faq_hit": faq_probe,
+                    "suggestions": [
+                        {"faqId": s.faq_id, "question": s.question, "score": s.score}
+                        for s in result.suggestions
+                    ],
+                    "stream_events": [
+                        *state.get("stream_events", []),
+                        {
+                            "event": "debug.understand",
+                            "data": {"intent": "faq_direct", "rule": False, "faqShortcut": True},
+                        },
+                    ],
+                }
+        except Exception as e:
+            log.warning("faq precheck failed: %s", e)
+
     gateway = getattr(deps, "gateway", None)
     intent, sentiment, entities = "other", 0.0, dict(state.get("entities") or {})
     if gateway is not None:
@@ -122,6 +161,8 @@ async def run(state: dict, deps: Any) -> dict:
         "intent": intent,
         "sentiment": sentiment,
         "entities": entities,
+        # FAQ 预检结果（含 miss/suggest）回写，route 节点不再重复匹配
+        **({"faq_hit": faq_probe} if faq_probe is not None else {}),
         "stream_events": [
             *state.get("stream_events", []),
             {"event": "debug.understand", "data": {"intent": intent, "rule": False}},
