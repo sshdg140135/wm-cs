@@ -32,9 +32,7 @@ def run(state: dict, deps: Any) -> dict:
         and intent not in HANDOFF_INTENTS | SMALLTALK_INTENTS
     ):
         try:
-            result = matcher.match(
-                state.get("user_text") or "", state.get("reply_locale") or "en_US"
-            )
+            result = matcher.match(state.get("user_text") or "")
             faq_hit = {
                 "decision": result.decision,
                 "faq_id": result.faq_id,

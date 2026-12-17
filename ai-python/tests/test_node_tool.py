@@ -37,6 +37,7 @@ def _state(**over) -> dict:
         "entities": {"tracking_no": "UAE1000000001"},
         "user_text": "where is my parcel UAE1000000001",
         "reply_locale": "en_US",
+        "reply_lang": "en",
         "trace_id": "t" * 32,
         "stream_events": [],
     }

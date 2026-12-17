@@ -155,10 +155,8 @@ public class MessageTurnService {
       safeEvent(sink, "message.delta", delta);
     }
 
-    // 自动语言跟随（§9.4）：未手动切换过时把识别语种写回 reply_locale
-    if (replyDetectedLocale != null && !replyDetectedLocale.equals(conversation.getReplyLocale())) {
-      sessionService.maybeFollowLocale(conversation, replyDetectedLocale);
-    }
+    // 回复语言由每轮消息内容决定（2026-12-17 语种去实体化，Python 侧 reply_lang 决议）；
+    // reply_locale 仅是 UI 语言选择，不再自动跟随，只决定欢迎语与无语言信号时的兜底。
 
     Message botMessage =
         sessionService.appendBotMessage(

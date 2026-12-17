@@ -23,7 +23,8 @@ class BotState(TypedDict, total=False):
     config: dict[str, Any]
 
     # ---- 中间态 ----
-    language: str
+    language: str  # 检测到的语言码（ISO 639-1，无信号时回落 UI locale，仅供观测）
+    reply_lang: str  # 本轮回复语言码（决议结果，全局唯一权威；2026-12-17 语种去实体化）
     guard_input: dict[str, Any]  # {pass_: bool, reason: str | None}
     intent: str
     entities: dict[str, Any]

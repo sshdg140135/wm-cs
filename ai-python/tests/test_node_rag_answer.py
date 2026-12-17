@@ -11,8 +11,8 @@ class FakeRetriever:
         self._chunks = chunks
         self.calls: list[dict] = []
 
-    def search(self, query: str, locale: str, top_n: int = 20) -> list[dict]:
-        self.calls.append({"query": query, "locale": locale, "top_n": top_n})
+    def search(self, query: str, top_n: int = 20) -> list[dict]:
+        self.calls.append({"query": query, "top_n": top_n})
         if isinstance(self._chunks, Exception):
             raise self._chunks
         return self._chunks
@@ -81,12 +81,18 @@ async def test_answer_with_citations_and_groundedness_ok() -> None:
     assert out["citations"][0]["articleId"] == 3
 
 
-async def test_prompt_includes_context_and_locale() -> None:
+async def test_prompt_includes_context_and_reply_language() -> None:
     gateway = FakeGateway("ok")
     await run(_state(), _deps(FakeRetriever(_chunks()), gateway))
     system = gateway.messages[0]["content"]
     assert "Track your parcel" in system
-    assert "en_US" in system
+    assert "English" in system
+
+
+async def test_prompt_follows_chinese_reply_language() -> None:
+    gateway = FakeGateway("ok")
+    await run({**_state(), "reply_lang": "zh"}, _deps(FakeRetriever(_chunks()), gateway))
+    assert "Simplified Chinese" in gateway.messages[0]["content"]
 
 
 async def test_no_answer_token_yields_low_groundedness() -> None:

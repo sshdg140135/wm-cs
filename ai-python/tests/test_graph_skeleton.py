@@ -75,7 +75,7 @@ def test_respond_endpoint_streams_delta_and_done(monkeypatch) -> None:
     assert "message.delta" in names
     assert names[-1] == "message.completed"
     completed = events[-1][1]
-    assert completed["locale"] == "en_US"
+    assert completed["locale"] == "en"
     assert completed["reply"]
     text = "".join(d["text"] for n, d in events if n == "message.delta")
     assert text == completed["reply"]

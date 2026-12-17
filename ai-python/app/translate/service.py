@@ -11,6 +11,7 @@ import hashlib
 import logging
 from typing import Protocol
 
+from app.graph.nodes.lang import display_name
 from app.llm.gateway import LlmGateway
 
 log = logging.getLogger("app.translate")
@@ -19,7 +20,7 @@ DEFAULT_TTL_SECONDS = 7 * 24 * 3600
 
 _SYSTEM_PROMPT = (
     "You are a professional translator for a cross-border logistics customer service."
-    " Translate the user text into {locale}. Preserve numbers, tracking IDs, names and"
+    " Translate the user text into {language}. Preserve numbers, tracking IDs, names and"
     " formatting exactly. Output only the translation, no explanations."
 )
 
@@ -41,6 +42,7 @@ class TranslationService:
     async def translate(
         self, text: str, target_locale: str, source_locale: str | None = None
     ) -> str:
+        """target/source 接受语言码（zh/en/ar…）或旧 locale（en_US）；缓存按原样作键。"""
         if not text.strip():
             return text
         key = _cache_key(text, target_locale)
@@ -51,7 +53,12 @@ class TranslationService:
         result = await self._gateway.chat(
             task="translate",
             messages=[
-                {"role": "system", "content": _SYSTEM_PROMPT.format(locale=target_locale)},
+                {
+                    "role": "system",
+                    "content": _SYSTEM_PROMPT.format(
+                        language=display_name(target_locale.split("_")[0].lower())
+                    ),
+                },
                 {"role": "user", "content": text},
             ],
         )

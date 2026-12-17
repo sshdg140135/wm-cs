@@ -5,6 +5,8 @@ from __future__ import annotations
 import logging
 from typing import Any
 
+from app.graph.nodes.lang import display_name, lang_template
+
 log = logging.getLogger("app.graph.tool_subgraph")
 
 _TOOL_BY_INTENT = {
@@ -14,35 +16,36 @@ _TOOL_BY_INTENT = {
 }
 
 _TOOL_SYSTEM = """You are a logistics support assistant. Explain the tool result to the user
-in {locale}. Be precise and do not invent facts beyond the tool data. For exceptions,
+in {language}. Be precise and do not invent facts beyond the tool data. For exceptions,
 explain the likely cause and 2-3 actionable next steps. Keep it concise.
 """
 
 _DESCRIBE = {
-    "en_US": "Status: {status}. Estimated delivery: {eta}.",
-    "ar_SA": "الحالة: {status}. التسليم المتوقع: {eta}.",
+    "en": "Status: {status}. Estimated delivery: {eta}.",
+    "ar": "الحالة: {status}. التسليم المتوقع: {eta}.",
 }
 
 
-def _describe(result: dict[str, Any], locale: str) -> str:
+def _describe(result: dict[str, Any], state: dict[str, Any]) -> str:
     import json
 
+    lang = state.get("reply_lang") or "en"
     if not isinstance(result, dict):
         return json.dumps(result, ensure_ascii=False, default=str)
     status = result.get("status") or result.get("statusCode") or ""
     if result.get("minDays") is not None:
         text = f"{result.get('minDays')}-{result.get('maxDays')} days"
-        return f"Estimated delivery: {text}." if locale != "ar_SA" else f"التسليم المتوقع: {text}."
+        return f"Estimated delivery: {text}." if lang != "ar" else f"التسليم المتوقع: {text}."
     if not status:
         return json.dumps(result, ensure_ascii=False, default=str)
-    template = _DESCRIBE.get(locale, _DESCRIBE["en_US"])
+    template = lang_template(_DESCRIBE, state)
     return template.format(status=status, eta=result.get("estimatedDelivery") or "—")
 
 
 async def run(state: dict, deps: Any) -> dict:
     intent = state.get("intent") or ""
     entities = state.get("entities") or {}
-    locale = state.get("reply_locale") or "en_US"
+    lang = state.get("reply_lang") or "en"
     tool_code = _TOOL_BY_INTENT.get(intent)
     tool_client = getattr(deps, "tool_client", None)
     gateway = getattr(deps, "gateway", None)
@@ -83,7 +86,7 @@ async def run(state: dict, deps: Any) -> dict:
 
     if gateway is not None:
         messages = [
-            {"role": "system", "content": _TOOL_SYSTEM.format(locale=locale)},
+            {"role": "system", "content": _TOOL_SYSTEM.format(language=display_name(lang))},
             {
                 "role": "user",
                 "content": f"User question: {state.get('user_text')}\nTool result: "
@@ -97,7 +100,7 @@ async def run(state: dict, deps: Any) -> dict:
             log.warning("tool answer generation failed: %s", e)
     if not answer:
         # 无 LLM（本地联调）或生成失败：用工具结果直述兜底（附状态与预计送达）
-        answer = _describe(result, locale)
+        answer = _describe(result, state)
 
     # 查件富卡片（T3.6）：结构化结果随 message.completed.card 下发，Widget 渲染轨迹时间线
     card: dict[str, Any] | None = None

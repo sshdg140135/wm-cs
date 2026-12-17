@@ -71,13 +71,14 @@ async def ingest(req: IngestRequest) -> dict[str, Any]:
 
 class QueryRequest(BaseModel):
     query: str = Field(min_length=1)
+    # locale 仅为兼容保留（2026-12-17 语种去实体化：检索不再按语种过滤/加权）
     locale: str = "en_US"
     topK: int = Field(default=20, gt=0, le=100)
 
 
 class FaqMatchRequest(BaseModel):
     query: str = Field(min_length=1)
-    locale: str = "en_US"
+    locale: str = "en_US"  # 同上，仅为兼容保留
 
 
 def _retrieval() -> Any:
@@ -92,7 +93,7 @@ async def query(req: QueryRequest) -> dict[str, Any]:
     """混合检索（T2.4）：返回片段（含来源 title / section_path / articleId）。"""
     await _refresh_if_managed()
     deps = _retrieval()
-    chunks = deps.retriever.search(req.query, locale=req.locale, top_n=req.topK)
+    chunks = deps.retriever.search(req.query, top_n=req.topK)
     return {"locale": req.locale, "chunks": chunks}
 
 
@@ -101,7 +102,7 @@ async def faq_match(req: FaqMatchRequest) -> dict[str, Any]:
     """FAQ 匹配（T2.6）：direct 直答 / suggest 引导 / miss。"""
     await _refresh_if_managed()
     deps = _retrieval()
-    result = deps.faq_matcher.match(req.query, req.locale)
+    result = deps.faq_matcher.match(req.query)
     return {
         "decision": result.decision,
         "faqId": result.faq_id,

@@ -96,8 +96,8 @@ class EsClient:
         )
         return resp["hits"]["hits"]
 
-    def faq_knn_search(self, vector: list[float], locale: str, k: int) -> list[dict]:
-        """FAQ 问法匹配（M2-T2.6）：同 locale + published。"""
+    def faq_knn_search(self, vector: list[float], k: int) -> list[dict]:
+        """FAQ 问法匹配（M2-T2.6）：仅 published，不做 locale 过滤（2026-12-17 语种去实体化）。"""
         resp = self._es.search(
             index=FAQ_ALIAS,
             size=k,
@@ -108,7 +108,6 @@ class EsClient:
                 "num_candidates": max(k * 5, 50),
                 "filter": [
                     {"term": {"status": "published"}},
-                    {"term": {"locale": locale}},
                 ],
             },
             source_excludes=["embedding"],

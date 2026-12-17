@@ -47,7 +47,7 @@ def test_hybrid_retriever_queries_both_paths_and_filters_status() -> None:
             return [0.1] * 1024
 
     retriever = HybridRetriever(es=FakeEs(), embedding=FakeEmbedding(), top_k_each=40)
-    results = retriever.search("where is my parcel", locale="en_US")
+    results = retriever.search("where is my parcel")
     assert {c["path"] for c in calls} == {"knn", "bm25"}
     assert all(c["k"] == 40 for c in calls)
     assert all(c["filters"]["status"] == "published" for c in calls)
@@ -68,13 +68,17 @@ def test_hybrid_returns_at_most_top_n() -> None:
             return [0.1] * 1024
 
     r = HybridRetriever(es=FakeEs(), embedding=FakeEmbedding(), top_k_each=40)
-    assert len(r.search("q", locale="en_US", top_n=20)) == 20
+    assert len(r.search("q", top_n=20)) == 20
 
 
-def test_locale_boost_prefers_same_locale() -> None:
+def test_no_locale_filter_or_boost() -> None:
+    """2026-12-17 语种去实体化：locale 不进 filters、不加权，完全按相关性排序。"""
+    filters_seen: list[dict] = []
+
     class FakeEs:
         def knn_search(self, index, vector, k, filters):
-            return [_hit("en1", 0.9, locale="en_US"), _hit("ar1", 0.9, locale="ar_SA")]
+            filters_seen.append(dict(filters))
+            return [_hit("en1", 0.9, locale="en_US"), _hit("ar1", 0.85, locale="ar_SA")]
 
         def bm25_search(self, index, query, k, filters):
             return []
@@ -84,5 +88,6 @@ def test_locale_boost_prefers_same_locale() -> None:
             return [0.1] * 1024
 
     r = HybridRetriever(es=FakeEs(), embedding=FakeEmbedding())
-    results = r.search("q", locale="ar_SA", top_n=2)
-    assert results[0]["chunk_id"] == "ar1"
+    results = r.search("q", top_n=2)
+    assert "locale" not in filters_seen[0]
+    assert [c["chunk_id"] for c in results] == ["en1", "ar1"]

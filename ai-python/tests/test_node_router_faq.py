@@ -92,6 +92,7 @@ async def test_faq_fast_translates_when_locale_differs() -> None:
 
     state = _state(
         reply_locale="ar_SA",
+        reply_lang="ar",
         faq_hit={
             "decision": "direct",
             "faq_id": "7",
@@ -100,7 +101,7 @@ async def test_faq_fast_translates_when_locale_differs() -> None:
         },
     )
     out = await faq_fast.run(state, deps=type("D", (), {"translator": FakeTranslator()})())
-    assert out["answer"].startswith("[ar_SA]")
+    assert out["answer"].startswith("[ar]")
 
 
 async def test_faq_fast_translation_failure_keeps_original() -> None:
@@ -110,6 +111,7 @@ async def test_faq_fast_translation_failure_keeps_original() -> None:
 
     state = _state(
         reply_locale="ar_SA",
+        reply_lang="ar",
         faq_hit={"faq_id": "7", "answer_md": "English answer", "locale": "en_US"},
     )
     out = await faq_fast.run(state, deps=type("D", (), {"translator": BrokenTranslator()})())

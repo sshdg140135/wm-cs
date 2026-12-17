@@ -2,6 +2,7 @@
 
 依赖：deps.retriever（HybridRetriever）、deps.reranker（AliyunReranker）、
 deps.gateway（LlmGateway）。生成内容以 message.delta 事件进入 stream_events（由路由层转发 SSE）。
+检索不再按语种过滤（2026-12-17 语种去实体化）：locale 字段仅作展示标签，不过滤、不加权。
 """
 
 from __future__ import annotations
@@ -9,6 +10,8 @@ from __future__ import annotations
 import logging
 import re
 from typing import Any
+
+from app.graph.nodes.lang import display_name
 
 log = logging.getLogger("app.graph.rag_answer")
 
@@ -18,7 +21,7 @@ TOP_K_CONTEXT = 6
 _RAG_SYSTEM = """You are the customer service assistant of a cross-border logistics company.
 Answer the user's question using ONLY the knowledge below.
 If the knowledge is insufficient, reply exactly NO_ANSWER. Never invent tracking events,
-prices, or delivery dates. Always answer in {locale}.
+prices, or delivery dates. Always answer in {language}.
 When the knowledge is the basis of your answer, attribute it naturally in the text
 (e.g. "according to our shipping policy"); never list document titles or sections as sources.
 
@@ -51,7 +54,7 @@ def _parse_groundedness(text: str) -> float | None:
 
 async def run(state: dict, deps: Any) -> dict:
     query = state.get("user_text") or ""
-    locale = state.get("reply_locale") or "en_US"
+    lang = state.get("reply_lang") or "en"
     retriever = getattr(deps, "retriever", None)
     reranker = getattr(deps, "reranker", None)
     gateway = getattr(deps, "gateway", None)
@@ -64,7 +67,7 @@ async def run(state: dict, deps: Any) -> dict:
     citations: list[dict] = []
     if retriever is not None:
         try:
-            candidates = retriever.search(query, locale=locale, top_n=top_n)
+            candidates = retriever.search(query, top_n=top_n)
             if reranker is not None and candidates:
                 from app.retrieval.rerank import rerank_or_passthrough
 
@@ -103,7 +106,9 @@ async def run(state: dict, deps: Any) -> dict:
         messages = [
             {
                 "role": "system",
-                "content": _RAG_SYSTEM.format(locale=locale, context=build_context(chunks)),
+                "content": _RAG_SYSTEM.format(
+                    language=display_name(lang), context=build_context(chunks)
+                ),
             },
             *[
                 {

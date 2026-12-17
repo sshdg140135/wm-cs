@@ -1,9 +1,12 @@
 """FAQ 匹配（M2-T2.6，design.md §7.3 / 方案 §6.2）。
 
 top-1 相似度：
-- ≥ direct_threshold（默认 0.86）→ 直接返回该语言答案（不经过生成模型）；
+- ≥ direct_threshold（默认 0.86）→ 直接返回该答案（不经过生成模型）；
 - [suggest_threshold, direct_threshold)（默认 0.72）→ 只作为「猜你想问」引导项 + 进入 RAG；
 - < suggest_threshold → 未命中。
+
+2026-12-17 语种去实体化：FAQ 变体不再按 locale 过滤，跨语言问法同样参与匹配；
+locale 仅作为答案内容语言的参考标签（是否翻译由调用方按实际文本识别决定）。
 """
 
 from __future__ import annotations
@@ -21,7 +24,7 @@ MAX_SUGGESTIONS = 3
 
 
 class FaqEsLike(Protocol):
-    def faq_knn_search(self, vector: list[float], locale: str, k: int) -> list[dict]: ...
+    def faq_knn_search(self, vector: list[float], k: int) -> list[dict]: ...
 
 
 class EmbeddingLike(Protocol):
@@ -62,9 +65,9 @@ class FaqMatcher:
         self._top_k = top_k
         self._max_suggestions = max_suggestions
 
-    def match(self, query: str, locale: str) -> FaqResult:
+    def match(self, query: str) -> FaqResult:
         vector = self._embedding.embed_query(query)
-        hits = self._es.faq_knn_search(vector, locale, self._top_k)
+        hits = self._es.faq_knn_search(vector, self._top_k)
         if not hits:
             return FaqResult(decision="miss")
 

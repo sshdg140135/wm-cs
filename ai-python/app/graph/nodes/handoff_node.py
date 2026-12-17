@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.graph.nodes.lang import lang_template
+
 _TEMPLATES = {
-    "en_US": (
+    "en": (
         "Human support isn't available in this preview yet. I can still help with parcel tracking,"
         " delivery estimates, customs questions and restricted items. For urgent claims, please"
         " contact our support email."
     ),
-    "ar_SA": (
+    "ar": (
         "الدعم البشري غير متاح بعد في هذه النسخة التجريبية. ما زلت أستطيع مساعدتك في تتبع الشحنة"
         " ووقت التسليم وأسئلة الجمارك والمواد المحظورة. للمطالبات العاجلة يرجى التواصل مع دعمنا."
     ),
@@ -18,9 +20,8 @@ _TEMPLATES = {
 
 
 def run(state: dict, deps: Any) -> dict:
-    locale = state.get("reply_locale") or "en_US"
     return {
-        "answer": _TEMPLATES.get(locale, _TEMPLATES["en_US"]),
+        "answer": lang_template(_TEMPLATES, state),
         "citations": [],
         # MVP handoff 恒为 None（节点短路，不触发队列）
         "handoff": None,

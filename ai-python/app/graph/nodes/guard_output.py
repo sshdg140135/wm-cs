@@ -1,9 +1,14 @@
-"""节点：guard_output（T2.14）：合规话术检查（禁止承诺送达时间/赔付）+ 免责声明注入。"""
+"""节点：guard_output（T2.14）：合规话术检查（禁止承诺送达时间/赔付）+ 免责声明注入。
+
+免责声明按回复语言选择（2026-12-17 语种去实体化：reply_lang 决定语言，UI locale 只兜底）。
+"""
 
 from __future__ import annotations
 
 import re
 from typing import Any
+
+from app.graph.nodes.lang import lang_template
 
 # 禁止承诺类表述（示例级；命中后软化）
 _PROMISE_PATTERNS = [
@@ -13,8 +18,8 @@ _PROMISE_PATTERNS = [
 ]
 
 _DISCLAIMER = {
-    "en_US": "\n\nDelivery estimates are approximate and may change due to customs processing.",
-    "ar_SA": "\n\nتقديرات التسليم تقريبية وقد تتغير بسبب إجراءات التخليص الجمركي.",  # noqa: RUF001 - 阿拉伯语文案
+    "en": "\n\nDelivery estimates are approximate and may change due to customs processing.",
+    "ar": "\n\nتقديرات التسليم تقريبية وقد تتغير بسبب إجراءات التخليص الجمركي.",  # noqa: RUF001 - 阿拉伯语文案
 }
 
 # 免责声明只在这些话题上追加（时效 / 关税 / 赔付）
@@ -40,8 +45,7 @@ def run(state: dict, deps: Any) -> dict:
         state.get("route") == "rag" and state.get("groundedness") == 1.0
     )
     if grounded and _TIMING_TOPIC_RE.search(answer):
-        locale = state.get("reply_locale") or "en_US"
-        disclaimer = _DISCLAIMER.get(locale, _DISCLAIMER["en_US"])
+        disclaimer = lang_template(_DISCLAIMER, state)
         if disclaimer.strip() not in answer:
             answer = answer.rstrip() + disclaimer
 

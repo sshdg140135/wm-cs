@@ -26,7 +26,7 @@ def _deps(**over) -> object:
 
 async def test_smalltalk_uses_model_reply() -> None:
     out = await smalltalk.run(
-        {"user_text": "hi", "reply_locale": "en_US", "stream_events": []},
+        {"user_text": "hi", "reply_lang": "en", "stream_events": []},
         _deps(gateway=FakeGateway("Hello! How can I help?")),
     )
     assert out["answer"] == "Hello! How can I help?"
@@ -34,7 +34,7 @@ async def test_smalltalk_uses_model_reply() -> None:
 
 async def test_smalltalk_gateway_failure_uses_fallback_template() -> None:
     out = await smalltalk.run(
-        {"user_text": "hi", "reply_locale": "ar_SA", "stream_events": []},
+        {"user_text": "hi", "reply_lang": "ar", "stream_events": []},
         _deps(gateway=FakeGateway(RuntimeError("down"))),
     )
     assert out["answer"]  # 阿语兜底话术
@@ -46,7 +46,7 @@ async def test_smalltalk_gateway_failure_uses_fallback_template() -> None:
 def test_no_answer_template_with_suggestions() -> None:
     out = no_answer.run(
         {
-            "reply_locale": "en_US",
+            "reply_lang": "en",
             "suggestions": [{"question": "How long does delivery take?"}],
             "stream_events": [],
         },
@@ -59,7 +59,7 @@ def test_no_answer_template_with_suggestions() -> None:
 
 
 def test_no_answer_arabic_template() -> None:
-    out = no_answer.run({"reply_locale": "ar_SA", "stream_events": []}, None)
+    out = no_answer.run({"reply_lang": "ar", "stream_events": []}, None)
     assert "لم أتمكن" in out["answer"]
 
 
@@ -67,7 +67,7 @@ def test_no_answer_arabic_template() -> None:
 
 
 def test_handoff_short_circuits_with_none() -> None:
-    out = handoff_node.run({"reply_locale": "en_US", "stream_events": []}, None)
+    out = handoff_node.run({"reply_lang": "en", "stream_events": []}, None)
     assert "Human support isn't available" in out["answer"]
     assert out["handoff"] is None
 
@@ -100,11 +100,11 @@ async def test_postprocess_translates_when_locale_mismatch() -> None:
 
     translator = FakeTranslator()
     out = await postprocess.run(
-        {"answer": "Welcome aboard", "reply_locale": "ar_SA", "stream_events": []},
+        {"answer": "Welcome aboard", "reply_lang": "ar", "stream_events": []},
         _deps(translator=translator),
     )
     assert out["answer"] == "مرحبا بك"
-    assert translator.args == ("ar_SA", "en_US")
+    assert translator.args == ("ar", "en")
 
 
 async def test_postprocess_skips_translation_when_locale_matches() -> None:
@@ -113,7 +113,7 @@ async def test_postprocess_skips_translation_when_locale_matches() -> None:
             raise AssertionError("should not translate")
 
     out = await postprocess.run(
-        {"answer": "Hello there", "reply_locale": "en_US", "stream_events": []},
+        {"answer": "Hello there", "reply_lang": "en", "stream_events": []},
         _deps(translator=FailIfCalled()),
     )
     assert out["answer"] == "Hello there"
@@ -125,7 +125,7 @@ async def test_postprocess_translation_failure_keeps_original() -> None:
             raise RuntimeError("down")
 
     out = await postprocess.run(
-        {"answer": "Welcome", "reply_locale": "ar_SA", "stream_events": []},
+        {"answer": "Welcome", "reply_lang": "ar", "stream_events": []},
         _deps(translator=Broken()),
     )
     assert out["answer"] == "Welcome"

@@ -1,18 +1,20 @@
-"""节点：smalltalk（T2.14）：问候/闲聊，小模型短回复。"""
+"""节点：smalltalk（T2.14）：问候/闲聊，小模型短回复（语言跟随 reply_lang）。"""
 
 from __future__ import annotations
 
 import logging
 from typing import Any
 
+from app.graph.nodes.lang import display_name, lang_template
+
 log = logging.getLogger("app.graph.smalltalk")
 
 _FALLBACK = {
-    "en_US": (
+    "en": (
         "Hi! I'm the logistics assistant. I can help with tracking, delivery time,"
         " customs or restricted items."
     ),
-    "ar_SA": (
+    "ar": (
         "مرحباً! أنا مساعد الشحن. يمكنني مساعدتك في التتبع ووقت التسليم"
         " والتخليص الجمركي والمواد المحظورة."
     ),
@@ -20,15 +22,16 @@ _FALLBACK = {
 
 
 async def run(state: dict, deps: Any) -> dict:
-    locale = state.get("reply_locale") or "en_US"
+    lang = state.get("reply_lang") or "en"
     gateway = getattr(deps, "gateway", None)
-    answer = _FALLBACK.get(locale, _FALLBACK["en_US"])
+    answer = lang_template(_FALLBACK, state)
 
     if gateway is not None:
         messages = [
             {
                 "role": "system",
-                "content": f"You are a friendly logistics support bot. Reply briefly in {locale}. "
+                "content": f"You are a friendly logistics support bot. "
+                f"Reply briefly in {display_name(lang)}. "
                 "You can help with parcel tracking, delivery time, customs and restricted items.",
             },
             {"role": "user", "content": state.get("user_text") or ""},

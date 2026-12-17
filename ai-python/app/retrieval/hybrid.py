@@ -1,7 +1,9 @@
 """混合检索（M2-T2.4，方案 §6.2）：ES kNN top-40 + BM25 top-40 → RRF 融合 → top-N。
 
 RRF: score(d) = Σ_i 1/(k + rank_i(d))，k=60。
-同语种片段加权（x1.05），体现 design.md §7.4 的「同 locale 内容 > 跨语」优先级。
+
+2026-12-17 语种去实体化（用户决策）：locale 字段仅是内容管理侧标签，
+检索不做同语种过滤或加权——召回完全由相关性决定。
 """
 
 from __future__ import annotations
@@ -14,7 +16,6 @@ log = logging.getLogger("app.retrieval.hybrid")
 RRF_K = 60
 DEFAULT_TOPK_EACH = 40
 DEFAULT_TOP_N = 20
-SAME_LOCALE_BOOST = 1.05
 
 
 class SearchEsLike(Protocol):
@@ -55,8 +56,13 @@ class HybridRetriever:
         self._top_k_each = top_k_each
 
     def search(
-        self, query: str, locale: str, top_n: int = DEFAULT_TOP_N, tags: list[str] | None = None
+        self, query: str, top_n: int = DEFAULT_TOP_N, tags: list[str] | None = None
     ) -> list[dict]:
+        """混合检索（2026-12-17 语种去实体化）：不做 locale 过滤/加权。
+
+        locale 字段只是内容管理侧的展示标签（可能标错、可能内容语言与标签不符），
+        召回完全由查询与内容的语义/词法相关性决定。
+        """
         filters: dict[str, Any] = {"status": "published"}
         if tags:
             filters["tags"] = tags
@@ -75,8 +81,4 @@ class HybridRetriever:
             return []
 
         fused = rrf_fuse([knn, bm25])
-        for item in fused:
-            if item.get("locale") == locale:
-                item["score"] *= SAME_LOCALE_BOOST
-        fused.sort(key=lambda e: e["score"], reverse=True)
         return fused[:top_n]

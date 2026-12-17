@@ -113,8 +113,8 @@ class EvalGateway:
 
 
 class EvalRetriever:
-    def search(self, query: str, locale: str, top_n: int = 20) -> list[dict]:
-        return [dict(_CHUNK, locale=locale)]
+    def search(self, query: str, top_n: int = 20) -> list[dict]:
+        return [dict(_CHUNK, locale="en_US")]
 
 
 class EvalToolClient:
@@ -128,7 +128,7 @@ class EvalToolClient:
 
 
 class NoFaqMatcher:
-    def match(self, query: str, locale: str):
+    def match(self, query: str):
         from app.retrieval.faq import FaqResult
 
         return FaqResult(decision="miss")
@@ -176,10 +176,11 @@ async def test_golden_case(case: dict) -> None:
     }
     result = await graph.ainvoke(state)
 
-    # 1) 输出语种与 reply_locale 一致（T2.14 验收）
-    from app.graph.nodes.postprocess import detect_language
+    # 1) 输出语言与用例消息语言一致（2026-12-17：回复语言由消息内容决定，非 UI locale）
+    from app.graph.nodes.lang import detect_language
 
-    assert detect_language(result.get("answer") or "") == case["locale"], (
+    expected_lang = detect_language(case["input"]) or case["locale"].split("_")[0]
+    assert detect_language(result.get("answer") or "") == expected_lang, (
         f"locale mismatch: {result.get('answer')!r}"
     )
 

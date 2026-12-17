@@ -8,8 +8,8 @@ class FakeEs:
         self.hits = hits
         self.kwargs: dict = {}
 
-    def faq_knn_search(self, vector: list[float], locale: str, k: int) -> list[dict]:
-        self.kwargs = {"locale": locale, "k": k}
+    def faq_knn_search(self, vector: list[float], k: int) -> list[dict]:
+        self.kwargs = {"k": k}
         return self.hits
 
 
@@ -42,7 +42,7 @@ def _matcher(hits: list[dict], direct: float = 0.86, suggest: float = 0.72) -> F
 
 
 def test_high_score_returns_direct_answer() -> None:
-    r = _matcher([_hit(0.92)]).match("how to track", locale="en_US")
+    r = _matcher([_hit(0.92)]).match("how to track")
     assert isinstance(r, FaqResult)
     assert r.decision == "direct"
     assert r.answer_md == "a"
@@ -50,30 +50,31 @@ def test_high_score_returns_direct_answer() -> None:
 
 
 def test_mid_score_returns_suggestions_only() -> None:
-    r = _matcher([_hit(0.80, question="Where is my parcel?")]).match("tracking?", locale="en_US")
+    r = _matcher([_hit(0.80, question="Where is my parcel?")]).match("tracking?")
     assert r.decision == "suggest"
     assert r.answer_md is None
     assert r.suggestions[0].question == "Where is my parcel?"
 
 
 def test_low_score_is_miss() -> None:
-    r = _matcher([_hit(0.60)]).match("wifi password", locale="en_US")
+    r = _matcher([_hit(0.60)]).match("wifi password")
     assert r.decision == "miss"
     assert r.answer_md is None
 
 
 def test_no_hits_is_miss() -> None:
-    assert _matcher([]).match("hi", locale="en_US").decision == "miss"
+    assert _matcher([]).match("hi").decision == "miss"
 
 
 def test_suggestions_capped_at_3() -> None:
     hits = [_hit(0.75 + i * 0.01, question=f"q{i}") for i in range(5)]
-    r = _matcher(hits).match("q", locale="en_US")
+    r = _matcher(hits).match("q")
     assert r.decision == "suggest"
     assert len(r.suggestions) == 3
 
 
-def test_matches_locale_filter_passed_to_es() -> None:
+def test_match_does_not_filter_by_locale() -> None:
+    """2026-12-17 语种去实体化：FAQ 匹配不再把 locale 传给 ES（跨语言问法同样参与）。"""
     m = _matcher([_hit(0.9)])
-    m.match("q", locale="ar_SA")
-    assert m._es.kwargs["locale"] == "ar_SA"
+    m.match("q")
+    assert "locale" not in m._es.kwargs

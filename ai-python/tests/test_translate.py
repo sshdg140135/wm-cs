@@ -91,5 +91,5 @@ async def test_prompt_includes_target_locale_and_text() -> None:
     svc = _service(gw, FakeCache())
     await svc.translate("Delivered", target_locale="ar_SA")
     system_or_user = str(gw.calls[0][1])
-    assert "ar_SA" in system_or_user
+    assert "Arabic" in system_or_user
     assert "Delivered" in system_or_user

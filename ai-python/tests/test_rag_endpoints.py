@@ -11,7 +11,7 @@ TOKEN = {"X-Internal-Token": get_settings().internal_token}
 
 
 class FakeRetriever:
-    def search(self, query: str, locale: str, top_n: int = 20) -> list[dict]:
+    def search(self, query: str, top_n: int = 20) -> list[dict]:
         return [
             {
                 "chunk_id": "c1",
@@ -25,13 +25,13 @@ class FakeRetriever:
 
 
 class FakeMatcher:
-    def match(self, query: str, locale: str) -> FaqResult:
+    def match(self, query: str) -> FaqResult:
         if "track" in query:
             return FaqResult(
                 decision="direct",
                 faq_id="7",
                 answer_md="Use the tracking page.",
-                locale=locale,
+                locale="en_US",
                 score=0.91,
             )
         return FaqResult(

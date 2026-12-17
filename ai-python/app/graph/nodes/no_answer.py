@@ -4,12 +4,14 @@ from __future__ import annotations
 
 from typing import Any
 
+from app.graph.nodes.lang import lang_template
+
 _TEMPLATES = {
-    "en_US": (
+    "en": (
         "I couldn't find a reliable answer to that. You can try one of these instead:\n"
         "- Track my parcel\n- How long does delivery take?\n- What items cannot be shipped?"
     ),
-    "ar_SA": (
+    "ar": (
         "لم أتمكن من العثور على إجابة موثوقة لذلك. يمكنك تجربة أحد هذه الأسئلة:\n"
         "- تتبع شحنتي\n- كم يستغرق التسليم؟\n- ما العناصر التي لا يمكن شحنها؟"
     ),
@@ -17,8 +19,7 @@ _TEMPLATES = {
 
 
 def run(state: dict, deps: Any) -> dict:
-    locale = state.get("reply_locale") or "en_US"
-    answer = _TEMPLATES.get(locale, _TEMPLATES["en_US"])
+    answer = lang_template(_TEMPLATES, state)
     # 有「猜你想问」时提示用户
     suggestions = state.get("suggestions") or []
     if suggestions:

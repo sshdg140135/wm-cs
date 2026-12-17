@@ -318,7 +318,7 @@ public class SessionService {
         ascending.stream().map(this::toView).toList(), nextBefore, hasMore);
   }
 
-  // ---------- 回复语种（§9.4） ----------
+  // ---------- UI 语言选择（2026-12-17 语种去实体化） ----------
 
   @Transactional
   public SessionDto.ReplyLocaleUpdate updateReplyLocale(Conversation conversation, String locale) {
@@ -326,28 +326,8 @@ public class SessionService {
       throw new BizException(ErrorCode.REQ_BAD_REQUEST, "unsupported locale: " + locale);
     }
     conversation.setReplyLocale(locale);
-    ObjectNode state = stateOf(conversation);
-    state.put("locale_manual", true); // 手动切换后不再自动跟随（§9.4）
-    conversation.setStateJson(state.toString());
     conversationMapper.updateById(conversation);
     return new SessionDto.ReplyLocaleUpdate(locale);
-  }
-
-  /** 自动语言跟随：仅在用户从未手动切换过时写回（§9.4）。 */
-  @Transactional
-  public void maybeFollowLocale(Conversation conversation, String detectedLocale) {
-    if (detectedLocale == null || detectedLocale.isBlank()) {
-      return;
-    }
-    ObjectNode state = stateOf(conversation);
-    if (state.path("locale_manual").asBoolean(false)) {
-      return;
-    }
-    if (!locales().supported().contains(detectedLocale)) {
-      return;
-    }
-    conversation.setReplyLocale(detectedLocale);
-    conversationMapper.updateById(conversation);
   }
 
   @Transactional

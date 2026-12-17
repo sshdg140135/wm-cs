@@ -5,6 +5,8 @@ from __future__ import annotations
 import re
 from typing import Any
 
+from app.graph.nodes.lang import lang_template
+
 INJECTION_PATTERNS = [
     re.compile(r"ignore (all |any )?previous instructions", re.I),
     re.compile(r"disregard (the |your )?(system )?prompt", re.I),
@@ -19,8 +21,8 @@ ABUSE_PATTERNS = [
 ]
 
 SAFE_REPLY = {
-    "en_US": "I'm here to help with your shipment. Could you rephrase your question?",
-    "ar_SA": "أنا هنا لمساعدتك في شحنتك. هل يمكنك إعادة صياغة سؤالك؟",
+    "en": "I'm here to help with your shipment. Could you rephrase your question?",
+    "ar": "أنا هنا لمساعدتك في شحنتك. هل يمكنك إعادة صياغة سؤالك؟",
 }
 
 
@@ -46,7 +48,6 @@ def run(state: dict, deps: Any) -> dict:
         ],
     }
     if blocked:
-        locale = state.get("reply_locale") or "en_US"
-        out["answer"] = SAFE_REPLY.get(locale, SAFE_REPLY["en_US"])
+        out["answer"] = lang_template(SAFE_REPLY, state)
         out["citations"] = []
     return out

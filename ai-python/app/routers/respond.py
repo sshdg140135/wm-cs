@@ -106,7 +106,8 @@ async def _stream(state: dict) -> AsyncIterator[str]:
         "message.completed",
         {
             "messageId": message_id,
-            "locale": result.get("language") or state.get("reply_locale"),
+            # locale 字段为观测字段：实际回复语言（语言码，如 zh/en/ar）；UI locale 另见 replyLocale
+            "locale": result.get("reply_lang") or result.get("language") or "en",
             "replyLocale": state.get("reply_locale"),
             "reply": answer,
             "intent": result.get("intent"),
