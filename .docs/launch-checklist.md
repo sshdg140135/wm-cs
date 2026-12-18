@@ -18,7 +18,7 @@
 - [x] B1 en_US/ar_SA 文章各 ≥6 篇，覆盖查件/清关/时效/改派/禁运品——12 篇入库
 - [x] B2 FAQ ≥15 条（32 问法 / 30 答案，双语）——15 条入库
 - [x] B3 欢迎语/隐私话术（en/ar 双语，后台可改）——seed + Config 页
-- [ ] B4 品牌名占位符替换：seed 中 `XX Logistics` → 正式品牌（**上线前必须人工提供品牌名**）
+- [x] B4 品牌名替换：`XX Logistics` → **WM Logistics**（用户确认 2026-12-18；seed/Widget/演示页已替换，本地与 staging 库 brand/welcome/prompt_template 已 UPDATE，E2E 复验 PASS）
 
 ## C. 配置与密钥（staging 已执行）
 

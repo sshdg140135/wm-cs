@@ -50,7 +50,7 @@ interface Bubble {
 }
 
 /**
- * <wm-cs-widget locale="en_US" brand="XX Logistics" api-base="http://localhost:8080">
+ * <wm-cs-widget locale="en_US" brand="WM Logistics" api-base="http://localhost:8080">
  *
  * 用户端聊天组件（M3：T3.5 骨架 + T3.6 流式渲染 + T3.7 RTL + T3.8 重连降级 + T3.9 demo 页）。
  * 会话：首次打开时创建匿名会话（sessionToken 存 localStorage），之后恢复。

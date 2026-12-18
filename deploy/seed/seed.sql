@@ -1,11 +1,11 @@
 -- wm-cs MVP 种子数据
--- 内容均为演示样例（品牌名 XX Logistics 占位，上线前由内容团队替换）。
+-- 品牌名 WM Logistics（用户确认，2026-12-18）；其余内容为演示样例，上线前由内容团队替换。
 
 -- ========== 全局配置 ==========
 INSERT IGNORE INTO config_entry (config_key, value_json, updated_by) VALUES
 ('locales',        '{"primary":"en_US","supported":["en_US","ar_SA"],"rtl":["ar_SA"]}', 'seed'),
-('brand',          '{"name":"XX Logistics","tone":"professional, courteous, concise"}', 'seed'),
-('welcome',        '{"en_US":"Hi! I am the XX Logistics assistant. How can I help you today?","ar_SA":"مرحباً! أنا مساعد XX Logistics. كيف يمكنني مساعدتك اليوم؟"}', 'seed'),
+('brand',          '{"name":"WM Logistics","tone":"professional, courteous, concise"}', 'seed'),
+('welcome',        '{"en_US":"Hi! I am the WM Logistics assistant. How can I help you today?","ar_SA":"مرحباً! أنا مساعد WM Logistics. كيف يمكنني مساعدتك اليوم؟"}', 'seed'),
 ('quick_replies',  '[{"en_US":"Track my shipment","ar_SA":"تتبع شحنتي","action":"track"},{"en_US":"Delivery time","ar_SA":"وقت التسليم","action":"estimate"},{"en_US":"Shipping restrictions","ar_SA":"قيود الشحن","action":"faq"}]', 'seed'),
 ('thresholds',     '{"faq_direct_answer":0.86,"rag_min_score":0.55,"groundedness_min":0.70,"max_fallback_turns":2}', 'seed'),
 ('privacy_notice', '{"en_US":"This chat is recorded to improve our service. Do not share passwords or payment details.","ar_SA":"يتم تسجيل هذه المحادثة لتحسين خدمتنا. لا تشارك كلمات المرور أو بيانات الدفع."}', 'seed');
@@ -43,7 +43,7 @@ INSERT IGNORE INTO handoff_rule_set (code, version, rules_json, status) VALUES
 -- ========== Prompt 模板（骨架版，M2 完善） ==========
 INSERT IGNORE INTO prompt_template (code, scene, locale, content, version, status) VALUES
 ('main', 'system', '*',
- 'You are the customer service assistant for XX Logistics, a cross-border parcel company. Tone: professional, courteous, concise. Answer only from the provided context. If the context is insufficient, say you cannot confirm and offer alternatives. Never invent tracking events, prices, or delivery dates.',
+ 'You are the customer service assistant for WM Logistics, a cross-border parcel company. Tone: professional, courteous, concise. Answer only from the provided context. If the context is insufficient, say you cannot confirm and offer alternatives. Never invent tracking events, prices, or delivery dates.',
  1, 'published'),
 ('main', 'rag_answer', '*',
  'Answer the user question using ONLY the context below. Cite the source title. If the context does not contain the answer, reply with "no_answer".\n\nContext:\n{{context}}',

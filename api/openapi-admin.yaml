@@ -192,7 +192,7 @@ paths:
                 value:
                   description: 新值（任意 JSON）
                   example:
-                    name: XX Logistics
+                    name: WM Logistics
                     tone: professional, courteous, concise
       responses:
         '200':
@@ -1099,7 +1099,7 @@ components:
         value:
           description: 任意 JSON 值
           example:
-            name: XX Logistics
+            name: WM Logistics
         version:
           type: integer
           minimum: 1

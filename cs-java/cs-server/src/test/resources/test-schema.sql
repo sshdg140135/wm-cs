@@ -34,7 +34,7 @@ SELECT 'agent', 'Agent', '$2b$10$reL8nsPvBR0cmRQ3KkRCn./7UBguG9pmQp2vLlTawpb1odo
 WHERE NOT EXISTS (SELECT 1 FROM staff WHERE user_code = 'agent');
 
 INSERT INTO config_entry (config_key, value_json, updated_by)
-SELECT 'brand', '{"name":"XX Logistics","tone":"professional, courteous, concise"}', 'seed'
+SELECT 'brand', '{"name":"WM Logistics","tone":"professional, courteous, concise"}', 'seed'
 WHERE NOT EXISTS (SELECT 1 FROM config_entry WHERE config_key = 'brand');
 
 INSERT INTO config_entry (config_key, value_json, updated_by)
